@@ -1,189 +1,186 @@
-# GitHub Wrapped technical ideas
- 
-Dec 25, 2026 · @Anson
- 
-## The product and version one
- 
-Type a GitHub username and get a weekly or monthly recap, a contribution graph, a personality and a sarcastic roast. No signup. The engineering question behind it: how do you serve many users on a limited API quota?
- 
-| Scope | Includes |
-| --- | --- |
-| Version one | Username search, contribution graph, week and month recap, personality, AI roast, share card |
-| Version two | Team recap, compare two users, history of past recaps |
-| Later | GitHub sign-in for private detail, scheduled email or Discord recaps |
- 
-Likely users: the person looking themselves up, friends comparing, hackathon teams, and recruiters trying your demo.
- 
-## Features and personalities
- 
-The recap covers commits, pull requests, top repos, languages, streaks and busiest day, each compared with the previous period. Code assigns the personality and the AI only writes the roast, so results stay consistent. The thresholds below are starting guesses to tune.
- 
+# GitHub Wrapped
+
+Enter a GitHub username and get a monthly or yearly recap: contribution graph, totals, streaks, a personality, a sarcastic roast and a share card. No account needed.
+
+**Status:** planning. Nothing below is built yet, and all numbers are targets or estimates until measured.
+
+## Product
+
+A recap includes:
+
+1. **Totals:** commits, pull requests, issues, reviews and repositories touched
+2. **Patterns:** contribution graph, longest streak, busiest day and top languages
+3. **Change:** each number compared with the previous period
+4. **Personality and roast**
+5. **Share card**
+6. **Benchmark (phase 2):** how the numbers rank against a sample of active developers, such as "47 pull requests, more than 92% of active developers"
+
+Monthly is the main view and yearly is the big shareable one. Weekly is secondary, since one week is often too little data.
+
+Everything works anonymously. GitHub sign-in is optional and only adds private contribution counts.
+
+### Personalities
+
+Code assigns the personality and the AI only writes the roast, so results stay consistent. These thresholds are starting guesses:
+
 | Personality | Starting rule |
 | --- | --- |
-| Good Samaritan | 5+ PRs to repos they don’t own |
+| Good Samaritan | 5+ PRs to repos they don't own |
 | Coding Ninja | Visible private count above 50% of contributions |
 | Weekend Warrior | Over half of activity on weekends |
 | Streak Goblin | 14+ day streak |
 | Repo Hopper | Commits in 6+ repos |
 | One-Repo Monogamist | 90%+ of commits in one repo |
 | Ghost | Fewer than 3 contributions |
- 
-Check Ghost first, then rank the others by how far each passes its threshold.
- 
-Extra feature ideas:
- 
-- Roast intensity: gentle, normal or brutal
-- README badge showing this week’s personality
-- Versus mode for two usernames
-- Team awards, such as Friday Deployer
-- Narrator voice mode that reads the roast
- 
-## Architecture and stack choices
- 
-Start with one Next.js app and Supabase; add a separate worker only when slow jobs demand it.
- 
+
+Check Ghost first, then rank the others by how far each passes its threshold. Once the benchmark exists, replace guesses with percentiles where possible, such as "top 5% for weekend share".
+
+## Architecture
+
 ```text
-Browser (username, period)
-    |
-    v
-Next.js server (rate limit, stats, rules)
-    |-- reads and writes --> Supabase Postgres (cache, limits, jobs)
-    |-- when stale --------> GitHub GraphQL
-    |-- for the roast -----> LLM API
+Browser
+   |
+   v
+Next.js on Vercel ---- demo mode ----> saved example recaps (JSON)
+   |
+   v
+FastAPI on AWS Lambda ----> DynamoDB (cache, share links, limits, percentiles)
+   |-- on cache miss -----> GitHub GraphQL
+   |-- for the roast -----> LLM API --> fact check --> template fallback
+
+Phase 2: benchmark
+
+EventBridge --> SQS --> crawler Lambda --> GitHub GraphQL
+                 |            |
+                 v            v
+        dead-letter queue     S3 (Parquet) --> DuckDB job --> percentiles in DynamoDB
 ```
- 
-| Decision | Recommended | Alternative and trade-off |
+
+| Part | Choice | Why |
 | --- | --- | --- |
-| Framework | Next.js, TypeScript | React with a Go API: shows more backend, takes longer |
-| Database | Supabase Postgres | Neon: also Postgres. SQLite: awkward on serverless |
-| Cache and limits | Postgres | Redis: faster counters, one more service |
-| Hosting | Vercel | Fly.io or Railway: easier long-running workers |
-| Graph | Own SVG grid | Heatmap library: quicker, less control |
-| Share card | Server-generated image | Browser screenshot: simpler, inconsistent |
-| Freshness | Refresh on visit | Scheduled refresh: spends quota on idle users |
- 
-## GitHub data: approaches and limits
- 
-Use GraphQL `contributionsCollection` for the core numbers: it has the daily calendar, PR totals, commits by repository and the private count ([reference](https://docs.github.com/en/graphql/reference/users)).
- 
-| Source | Good for | Weakness |
-| --- | --- | --- |
-| GraphQL | Calendar, totals, top repos in few calls | Needs a token, costs points |
-| REST events | Recent activity detail | Partial history, not reliable for totals |
-| Scraping the profile page | Nothing we need | Brittle, avoid |
-| GH Archive | Large-scale public event analysis | Far more data work than version one needs |
- 
-**Limits** ([GitHub docs](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api)): a personal access token gets 5,000 points an hour. Secondary limits include 100 concurrent requests and 2,000 GraphQL points a minute. Requests over 10 seconds are cut off.
- 
+| Website | Next.js, TypeScript, Vercel | Stays online after the AWS account closes |
+| API and workers | Python, FastAPI, AWS Lambda | One language for the API, crawler and analytics |
+| Database | DynamoDB | Mostly key lookups; has atomic updates and automatic expiry |
+| Crawl jobs | SQS and EventBridge | Retries, dead-letter queue and scheduling |
+| Raw benchmark data | S3 as Parquet | Too large and analytical for DynamoDB |
+| Analysis | DuckDB | Reads Parquet directly, with no cluster to run |
+| Infrastructure | Terraform and GitHub Actions | Repeatable setup and deploys |
+
+The browser only talks to Next.js, which forwards requests to the API. This keeps sign-in cookies on one domain.
+
+## GitHub data
+
+Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by repository and private count ([reference](https://docs.github.com/en/graphql/reference/users)).
+
+**Limits** ([GitHub docs](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api)): 5,000 points an hour per user, plus secondary limits of 100 concurrent requests and 2,000 GraphQL points a minute.
+
 **What the numbers mean** ([contribution rules](https://docs.github.com/en/account-and-profile/reference/profile-contributions-reference)):
- 
+
 - Commits count on the default branch or `gh-pages`, not in forks, with a linked email.
-- Private work shows only as daily counts, and only if the user publishes it. Zero does not prove there is none.
-- Commit timezones vary, so weekend and night-owl labels are approximate.
- 
-**Languages:** weight each active repo’s language mix by the user’s commits there. This estimates the repos, not the lines the user wrote.
- 
-## Data model and caching
- 
-Store daily counts and compute recaps from them, so weekly and monthly views share one source.
- 
-| Table | Key columns |
-| --- | --- |
-| `users` | GitHub id, login, avatar, last\_fetched\_at |
-| `daily_activity` | user\_id, date, contributions |
-| `recaps` | user\_id, period, start\_date, stats JSON, personality, roast, prompt\_version |
-| `jobs` | type, dedupe\_key, status, attempts, run\_after, locked\_until |
-| `rate_limits` | key, window\_start, count |
- 
-Key users by GitHub id, since logins can change. Top repos and PR counts are per period, so keep them in the recap’s stats JSON.
- 
-| Caching approach | Behaviour | Verdict |
+- Without sign-in, private work shows only as counts, and only if the user publishes it. Zero does not prove there is none.
+- Commit timezones vary, so weekend labels are approximate.
+- Languages are weighted by the user's commits in each repo. This describes the repos, not the lines the user wrote.
+
+## Data and caching
+
+| DynamoDB record | Key | Contents |
 | --- | --- | --- |
-| Fixed expiry | Refetch everything after N hours | Simplest, start here |
-| Stale-while-revalidate | Show old data, refresh behind it | Add second |
-| Incremental | Refetch only recent days | Add third, recheck old days weekly |
- 
-Starting expiry: 1 hour for the current period, 24 hours for finished ones. A year of calendar data covers most streaks; show longer ones as 365+.
- 
-## Rate limiting, jobs and reliability
- 
-Protect two budgets: GitHub points and AI spend.
- 
-| Rate limit method | How it works | Trade-off |
-| --- | --- | --- |
-| Fixed window | Count per minute or hour | Easiest, allows bursts at boundaries |
-| Sliding window | Weighs the previous window | Smoother, slightly more logic |
-| Token bucket | Refilling allowance | Allows controlled bursts, good final choice |
- 
-- **Per visitor:** limit uncached lookups more tightly than cached page views.
-- **Global:** read GitHub’s remaining-quota headers and serve only cached data when low.
-- **Coalescing:** a unique `dedupe_key` on active jobs means one fetch per user and period.
-- **Jobs:** claim with `FOR UPDATE SKIP LOCKED`, set a lease, retry with backoff, give up after 3 tries.
-- **Fallbacks:** stale data if GitHub fails; a template roast if the AI fails or the daily budget is spent.
- 
-| Where jobs run | Choose when |
-| --- | --- |
-| Inside the request | Version one: fetches are quick |
-| Scheduled function | Small backlog, delay is fine |
-| Separate worker process | You need steady throughput and retries |
- 
-## AI roast design
- 
+| Recap cache | GitHub ID, period, start date | Stats, personality, roast, prompt version, expiry |
+| Username lookup | Lowercase username | GitHub ID, avatar, expiry |
+| Shared recap | Random share ID | Snapshot the user chose to share |
+| Fetch lock | GitHub ID, period, start date | Short expiry |
+| Rate limits and quota | Visitor or global key | Remaining allowance, last refill |
+| Visitor | Random anonymous ID | First seen date, used to count people |
+| Percentiles | Metric, period, start date | Percentile breakpoints and sample size |
+
+- **Expiry:** start with 1 hour for the current period and 24 hours for finished ones. DynamoDB deletes expired items late, so check the expiry time on every read.
+- **Coalescing:** a conditional write takes the fetch lock, so simultaneous requests for one recap cause a single GitHub fetch.
+- **Fallback:** show stale data if GitHub fails.
+
+## Benchmark
+
+The benchmark follows the same group of active developers over time.
+
+1. **Pick** random GitHub account IDs. Popular repos would bias the sample towards unusually active people.
+2. **Filter** out organizations, bots and accounts with no visible contributions in the last 12 months.
+3. **Refresh** the same developers every week.
+4. **Replace** inactive developers and add new accounts every month.
+5. **Compare** visitors only with developers who were active in the same period, using publicly visible counts on both sides.
+
+The target is 50,000 developers. For a random sample, 5,000 gives about a 1.4 point margin of error at the 50th percentile and 50,000 gives about 0.4. If 50,000 is not feasible, 10,000 to 20,000 is still useful.
+
+**The hard part is sharing one GitHub quota.** Live visitors and the crawler draw from the same hourly budget. The limiter reserves part of it for visitors, and the crawler pauses when only that reserve remains. The crawler never uses a signed-in visitor's token.
+
+GH Archive was considered and rejected. One sampled day fell from about 2.06 GB in September 2025 to 0.12 GB in December 2026, and [others report missing events](https://github.com/igrigorik/gharchive.org/issues/326).
+
+## AI roast
+
 The model receives computed stats and returns a short structured result. It never calculates anything.
- 
+
 ```json
 {"headline": "...", "roast": ["...", "...", "..."], "compliment": "..."}
 ```
- 
-| Approach | Pros | Cons |
-| --- | --- | --- |
-| Templates only | Free, instant, predictable | Gets repetitive |
-| AI only | Varied | Costs money, can fail or misfire |
-| AI with template fallback | Varied and reliable | Two paths to maintain; recommended |
- 
-- Use a small, cheap model and check the response against a schema.
-- Cache by user, period, stats and prompt version.
+
+- Check the response against a schema, then reject it if it contains a number that is not in the stats.
+- Fall back to a template if the model fails, the check fails or the free quota is spent.
 - Roast habits only, never identity, appearance or ability.
-- Leave repo names, bios and commit messages out of version one: anyone can write instructions into them.
-- Build a small test set of stat profiles and review outputs when the prompt changes.
- 
-## Security, testing and metrics
- 
-**Security**
- 
-- Keep the GitHub token, AI key and Supabase service key on the server only.
-- Turn on Supabase row level security so browsers cannot write to the cache.
+- Leave out repo names, bios and commit messages: anyone can write instructions into them.
+- Keep a test set of stat profiles and measure the incorrect-claim rate when the prompt changes.
+
+## Privacy and security
+
+- Request basic read access at sign-in, never the `repo` permission, which also grants write access.
+- Keep the visitor's GitHub token in an encrypted, HTTP-only, short-lived cookie, never in the database.
+- Never put private results in the public cache. Save them only if the user chooses to share.
+- Keep server secrets out of the browser and the repo.
 - Validate usernames and pass them as GraphQL variables.
-- Offer a way to remove a profile’s cached page.
- 
-**Testing**
- 
+- Let people remove their cached recap and opt out of the benchmark.
+
+## Cost and shutdown
+
+The project should cost $0 while AWS credits last. New accounts get [up to $200 in credits](https://aws.amazon.com/about-aws/whats-new/2025/07/aws-free-tier-credits-month-free-plan/), and the free plan [ends after 6 months or when credits run out](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html).
+
+- Create the AWS account only when ready to deploy.
+- Set budget alerts and limit how many crawlers run at once. Alerts warn about spending but do not stop it.
+- Before the plan ends, record a 60 to 90 second demo and save the load test results and dashboard screenshots in this repo.
+- Then switch the Vercel site to demo mode. It uses saved recaps and share cards, so the link keeps working without AWS.
+
+## Phases
+
+Each phase is built in its own session and ends with something to show.
+
+| Phase | Build | Done when |
+| --- | --- | --- |
+| **0. Feasibility** | Test GraphQL cost, batch size, share of active accounts and what sign-in reveals | Results are written down and the sample target is set |
+| **1A. Recap** | Stats, contribution graph, caching, demo mode, Terraform and deployment | Anyone can open the site and get a recap |
+| **1B. Fun and sharing** | Personality, roast, share card, optional sign-in and rate limits | Friends can use it and share cards |
+| **2. Benchmark** | Crawler, queue, quota limiter, S3 data and percentiles | Recaps show rankings from a fresh sample |
+| **3. Prove it** | Friend comparison, load tests, dashboard and demo video | Metrics below have real numbers |
+
+## Testing and metrics
+
 - Unit tests for streaks, period boundaries, timezones and personality rules.
 - Integration tests against recorded GitHub responses.
-- Load test against a fake GitHub and fake AI, so no quota or money is spent.
- 
-| Metric to report | Shows |
+- Load tests against a fake GitHub and fake AI, so no quota or money is spent.
+
+| Metric | Shows |
 | --- | --- |
-| p95 response time, cached and uncached | Performance |
-| Cache hit rate | Caching works |
-| GitHub points per recap | Quota efficiency |
-| Duplicate fetches avoided | Coalescing works |
-| AI cost per 1,000 recaps | Cost awareness |
-| Weekly users and shares | Real use |
- 
-## Build plan
- 
-Each step ends with something you can show.
- 
-1. Username to contribution graph, deployed.
-2. Weekly and monthly stats, with unit tests.
-3. Supabase cache with fixed expiry.
-4. Personality rules and template roast.
-5. AI roast with fallback and budget cap.
-6. Rate limiting and request coalescing.
-7. Share card, then invite users.
-8. Load test, stale-while-revalidate, and record the metrics.
- 
+| p95 response time, cached and uncached, with the crawler on and off | Visitors stay fast during crawls |
+| Developers sampled and refreshed each week | Pipeline scale |
+| GitHub points per profile | Quota efficiency |
+| Cache hit rate and duplicate fetches avoided | Caching and coalescing work |
+| Incorrect AI claims, before and after the fact check | Roast reliability |
+| Distinct visitors and shares | Real use |
+
+## Later extensions
+
+- Saved recap history, stored in DynamoDB under the GitHub ID of a signed-in user
+- Roast intensity: gentle, normal or brutal
+- README badge showing the current personality
+- Team recaps and awards, such as Friday Deployer
+- Narrator voice mode that reads the roast
+- Scheduled email or Discord recaps
+
 ## Other product ideas
  
 These are alternatives I would like to see, not additions to version one. I have not checked what already exists.
@@ -199,4 +196,3 @@ These are alternatives I would like to see, not additions to version one. I have
 | Hackathon Matchmaker | Pairs teammates by skills and interests | Matching, realtime chat |
  
 My pick among these is **PR Waiting Room**: teams feel the problem, and it needs solid backend work. It does require real teams to install it.
- 
