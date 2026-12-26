@@ -1,6 +1,6 @@
 # GitHub Wrapped
 
-Enter a GitHub username and get a monthly or yearly recap: contribution graph, totals, streaks, a personality, a sarcastic roast and a share card. No account needed.
+Enter a GitHub username and get a yearly or monthly recap: contribution graph, totals, streaks, a personality, a sarcastic roast and a share card. No account needed.
 
 **Status:** planning. Nothing below is built yet, and all numbers are targets or estimates until measured.
 
@@ -15,13 +15,19 @@ A recap includes:
 5. **Share card**
 6. **Benchmark (phase 2):** how the numbers rank against a sample of active developers, such as "47 pull requests, more than 92% of active developers"
 
-Monthly is the main view and yearly is the big shareable one. Weekly is secondary, since one week is often too little data.
+### Periods
+
+- **Calendar year** is the main view, such as "2026 Wrapped". An unfinished year shows as "2027 so far".
+- **Calendar month** is the second view and gives people a reason to come back.
+- **Year picker:** choose any year in which the user has GitHub contributions.
+- Rankings start with 2026. Earlier years show the full recap without them, since ranking them would mean crawling those years for the whole sample.
+- An unfinished period is compared with the same number of days in the previous one.
 
 Everything works anonymously. GitHub sign-in is optional and only adds private contribution counts.
 
 ### Personalities
 
-Code assigns the personality and the AI only writes the roast, so results stay consistent. These thresholds are starting guesses:
+Code assigns the personality and the AI only writes the roast, so results stay consistent. These thresholds are starting guesses for a monthly recap; yearly ones need their own values:
 
 | Personality | Starting rule |
 | --- | --- |
@@ -93,7 +99,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 | Visitor | Random anonymous ID | First seen date, used to count people |
 | Percentiles | Metric, period, start date | Percentile breakpoints and sample size |
 
-- **Expiry:** start with 1 hour for the current period and 24 hours for finished ones. DynamoDB deletes expired items late, so check the expiry time on every read.
+- **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. Shared recaps stay until the user removes them or the project shuts down. An expired recap is simply fetched from GitHub again. DynamoDB deletes expired items late, so check the expiry time on every read.
 - **Coalescing:** a conditional write takes the fetch lock, so simultaneous requests for one recap cause a single GitHub fetch.
 - **Fallback:** show stale data if GitHub fails.
 
@@ -103,7 +109,7 @@ The benchmark follows the same group of active developers over time.
 
 1. **Pick** random GitHub account IDs. Popular repos would bias the sample towards unusually active people.
 2. **Filter** out organizations, bots and accounts with no visible contributions in the last 12 months.
-3. **Refresh** the same developers every week.
+3. **Refresh** the same developers every week, so current month and year rankings stay up to date.
 4. **Replace** inactive developers and add new accounts every month.
 5. **Compare** visitors only with developers who were active in the same period, using publicly visible counts on both sides.
 
@@ -151,8 +157,8 @@ Each phase is built in its own session and ends with something to show.
 
 | Phase | Build | Done when |
 | --- | --- | --- |
-| **0. Feasibility** | Test GraphQL cost, batch size, share of active accounts and what sign-in reveals | Results are written down and the sample target is set |
-| **1A. Recap** | Stats, contribution graph, caching, demo mode, Terraform and deployment | Anyone can open the site and get a recap |
+| **0. Feasibility** | Test GraphQL cost (including past years), batch size, share of active accounts and what sign-in reveals | Results are written down and the sample target is set |
+| **1A. Recap** | Yearly and monthly stats, year picker, contribution graph, caching, demo mode, Terraform and deployment | Anyone can open the site and get a recap |
 | **1B. Fun and sharing** | Personality, roast, share card, optional sign-in and rate limits | Friends can use it and share cards |
 | **2. Benchmark** | Crawler, queue, quota limiter, S3 data and percentiles | Recaps show rankings from a fresh sample |
 | **3. Prove it** | Friend comparison, load tests, dashboard and demo video | Metrics below have real numbers |
