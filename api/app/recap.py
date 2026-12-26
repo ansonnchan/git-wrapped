@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, Callable
 
+from app.comparisons import get_comparisons
+
 FIRST_YEAR = 2008  # first year GitHub was launched
 ONE_DAY = timedelta(days=1)
 
@@ -127,6 +129,7 @@ def totals(collection: dict[str, Any], days: dict[date, int]) -> dict[str, int]:
 
 def build_recap(current: dict[str, Any], previous: dict[str, Any], period: Period) -> dict[str, Any]:
     days = daily_counts(current)
+    current_totals = totals(current, days)
     created = current["repositoryContributions"]["nodes"]
     commit_repos = current["commitContributionsByRepository"]
     month_averages = daily_averages(days, lambda day: day.strftime("%B"))
@@ -134,7 +137,7 @@ def build_recap(current: dict[str, Any], previous: dict[str, Any], period: Perio
         "start": period.start.isoformat(),
         "end": period.end.isoformat(),
         "finished": period.finished,
-        "totals": totals(current, days),
+        "totals": current_totals,
         "previous_totals": totals(previous, daily_counts(previous)),
         "empty_repos_created": sum(node["repository"]["isEmpty"] for node in created),
         "longest_streak": longest_streak(days),
@@ -145,5 +148,6 @@ def build_recap(current: dict[str, Any], previous: dict[str, Any], period: Perio
         "month_averages": {month: round(average, 1) for month, average in month_averages.items()},
         "top_repo": top_repo(commit_repos),
         "languages": top_languages(commit_repos),
+        "comparisons": get_comparisons(current_totals["contributions"]),
         "days": [{"date": day.isoformat(), "count": days[day]} for day in sorted(days)],
     }

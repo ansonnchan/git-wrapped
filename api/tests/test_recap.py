@@ -147,4 +147,5 @@ def test_recap_for_someone_who_only_joined() -> None:
     assert recap["active_days"] == 0
     assert recap["top_weekday"] is None
     assert recap["top_repo"] is None
+    assert recap["comparisons"] == []
     assert recap["empty_repos_created"] == 1
