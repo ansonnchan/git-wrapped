@@ -2,7 +2,7 @@
 
 Enter a GitHub username and get a yearly or monthly recap: contribution graph, totals, streaks, a personality, a sarcastic roast and a share card. No account needed.
 
-**Status:** planning. Nothing below is built yet, and all numbers are targets or estimates until measured.
+**Status:** phase 0 (feasibility) is done. No app code is built yet, and numbers are targets or estimates unless marked as measured.
 
 ## Product
 
@@ -19,11 +19,11 @@ A recap includes:
 
 - **Calendar year** is the main view, such as "2026 Wrapped". An unfinished year shows as "2027 so far".
 - **Calendar month** is the second view and gives people a reason to come back.
-- **Year picker:** choose any year in which the user has GitHub contributions.
+- **Year picker:** choose any year in which the user has GitHub contributions. GitHub's list can include empty years, so hide those.
 - Rankings start with 2026. Earlier years show the full recap without them, since ranking them would mean crawling those years for the whole sample.
 - An unfinished period is compared with the same number of days in the previous one.
 
-Everything works anonymously. GitHub sign-in is optional and only adds private contribution counts.
+Everything works anonymously. GitHub sign-in is optional and only adds private contributions to the counts and calendar.
 
 ### Personalities
 
@@ -32,7 +32,7 @@ Code assigns the personality and the AI only writes the roast, so results stay c
 | Personality | Starting rule |
 | --- | --- |
 | Good Samaritan | 5+ PRs to repos they don't own |
-| Coding Ninja | Visible private count above 50% of contributions |
+| Coding Ninja | Known private work above 50% of contributions |
 | Weekend Warrior | Over half of activity on weekends |
 | Streak Goblin | 14+ day streak |
 | Repo Hopper | Commits in 6+ repos |
@@ -78,12 +78,15 @@ The browser only talks to Next.js, which forwards requests to the API. This keep
 
 Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by repository and private count ([reference](https://docs.github.com/en/graphql/reference/users)).
 
-**Limits** ([GitHub docs](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api)): 5,000 points an hour per user, plus secondary limits of 100 concurrent requests and 2,000 GraphQL points a minute.
+**Limits** ([GitHub docs](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api)): 5,000 points an hour per user, plus secondary limits of 100 concurrent requests, 2,000 GraphQL points a minute and 60 seconds of GraphQL CPU time a minute. CPU time is the tightest: in phase 0, back-to-back requests were blocked after about 30 seconds while using few points.
 
 **What the numbers mean** ([contribution rules](https://docs.github.com/en/account-and-profile/reference/profile-contributions-reference)):
 
 - Commits count on the default branch or `gh-pages`, not in forks, with a linked email.
 - Without sign-in, private work shows only as counts, and only if the user publishes it. Zero does not prove there is none.
+- With `read:user` sign-in, private work is included in the normal totals and calendar, even if the user hides it on their profile. The separate private count becomes 0, so work out the private share by comparing with the signed-out result.
+- Joining GitHub adds 1 to the calendar on that day. Subtract it before working out streaks, Ghost or who is active.
+- Commits by repository cover at most 100 repos, so breakdowns for very busy accounts can be incomplete.
 - Commit timezones vary, so weekend labels are approximate.
 - Languages are weighted by the user's commits in each repo. This describes the repos, not the lines the user wrote.
 
@@ -109,13 +112,22 @@ The benchmark follows the same group of active developers over time.
 
 1. **Pick** random GitHub account IDs. Popular repos would bias the sample towards unusually active people.
 2. **Filter** out organizations, bots and accounts with no visible contributions in the last 12 months.
-3. **Refresh** the same developers every week, so current month and year rankings stay up to date.
+3. **Refresh** the same developers every week, so current month and year rankings stay up to date. Request 20 developers per query and split any batch that fails.
 4. **Replace** inactive developers and add new accounts every month.
 5. **Compare** visitors only with developers who were active in the same period, using publicly visible counts on both sides.
 
-The target is 50,000 developers. For a random sample, 5,000 gives about a 1.4 point margin of error at the 50th percentile and 50,000 gives about 0.4. If 50,000 is not feasible, 10,000 to 20,000 is still useful.
+The target is 50,000 developers, built to 10,000 first to check that long crawls hold up. For a random sample, 5,000 gives about a 1.4 point margin of error at the 50th percentile and 50,000 gives about 0.4.
 
-**The hard part is sharing one GitHub quota.** Live visitors and the crawler draw from the same hourly budget. The limiter reserves part of it for visitors, and the crawler pauses when only that reserve remains. The crawler never uses a signed-in visitor's token.
+**Phase 0 results** (measured December 2026, before building anything):
+
+- One recap query costs 1 point and took 0.5 to 4.5 seconds, depending on how busy the account is.
+- A query for 20 developers also costs 1 point and took about 5 seconds. Queries for 30 or more often failed.
+- 11.9% (plus or minus 1.7 points) of 1,366 random users were active in the last 12 months.
+- From these, using at most half of GitHub's limits, 50,000 developers should take about 23 hours to find and 7 hours a week to refresh. These are estimates: the longest test ran for under 8 minutes.
+
+Half of the active users had 9 or fewer contributions, so high rankings may be easy to reach. Decide in phase 2 whether "active" needs a higher bar.
+
+**The hard part is sharing one GitHub quota.** Live visitors and the crawler draw from the same hourly budget. The limiter tracks request time as well as points and reserves half of each for visitors. The crawler pauses when only that reserve remains. The crawler never uses a signed-in visitor's token.
 
 GH Archive was considered and rejected. One sampled day fell from about 2.06 GB in September 2025 to 0.12 GB in December 2026, and [others report missing events](https://github.com/igrigorik/gharchive.org/issues/326).
 
