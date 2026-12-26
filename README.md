@@ -8,7 +8,7 @@ Enter a GitHub username and get a yearly or monthly recap: contribution graph, t
 
 A recap includes:
 
-1. **Totals:** commits, pull requests, issues, reviews and repositories touched
+1. **Totals:** commits, pull requests, issues, reviews, repositories with commits, and repositories created (including how many are still empty)
 2. **Patterns:** contribution graph, longest streak, busiest day and top languages
 3. **Change:** each number compared with the previous period
 4. **Personality and roast**
@@ -17,11 +17,12 @@ A recap includes:
 
 ### Periods
 
-- **Calendar year** is the main view, such as "2026 Wrapped". An unfinished year shows as "2027 so far".
+- **Calendar year** is the main view, such as "2026 Wrapped". An unfinished year shows as "2027 so far". During January the site opens on last year, since the new one is nearly empty.
 - **Calendar month** is the second view and gives people a reason to come back.
 - **Year picker:** choose any year in which the user has GitHub contributions. GitHub's list can include empty years, so hide those.
 - Rankings start with 2026. Earlier years show the full recap without them, since ranking them would mean crawling those years for the whole sample.
 - An unfinished period is compared with the same number of days in the previous one.
+- Periods start and end in UTC.
 
 Everything works anonymously. GitHub sign-in is optional and only adds private contributions to the counts and calendar.
 
@@ -88,21 +89,21 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 - Joining GitHub adds 1 to the calendar on that day. Subtract it before working out streaks, Ghost or who is active.
 - Commits by repository cover at most 100 repos, so breakdowns for very busy accounts can be incomplete.
 - Commit timezones vary, so weekend labels are approximate.
-- Languages are weighted by the user's commits in each repo. This describes the repos, not the lines the user wrote.
+- Languages use each repo's percentage breakdown, weighted by the user's commits there. This describes the repos, not the lines the user wrote.
 
 ## Data and caching
 
 | DynamoDB record | Key | Contents |
 | --- | --- | --- |
 | Recap cache | GitHub ID, period, start date | Stats, personality, roast, prompt version, expiry |
-| Username lookup | Lowercase username | GitHub ID, avatar, expiry |
+| Username lookup | Lowercase username | GitHub ID, avatar, years with contributions, expiry |
 | Shared recap | Random share ID | Snapshot the user chose to share |
 | Fetch lock | GitHub ID, period, start date | Short expiry |
 | Rate limits and quota | Visitor or global key | Remaining allowance, last refill |
 | Visitor | Random anonymous ID | First seen date, used to count people |
 | Percentiles | Metric, period, start date | Percentile breakpoints and sample size |
 
-- **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. Shared recaps stay until the user removes them or the project shuts down. An expired recap is simply fetched from GitHub again. DynamoDB deletes expired items late, so check the expiry time on every read.
+- **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. A period keeps the 1 hour expiry until 2 days after it ends, so late contributions are not missed for a month. Shared recaps stay until the user removes them or the project shuts down. An expired recap is simply fetched from GitHub again. DynamoDB deletes expired items late, so check the expiry time on every read.
 - **Coalescing:** a conditional write takes the fetch lock, so simultaneous requests for one recap cause a single GitHub fetch.
 - **Fallback:** show stale data if GitHub fails.
 
@@ -151,6 +152,7 @@ The model receives computed stats and returns a short structured result. It neve
 - Keep the visitor's GitHub token in an encrypted, HTTP-only, short-lived cookie, never in the database.
 - Never put private results in the public cache. Save them only if the user chooses to share.
 - Keep server secrets out of the browser and the repo.
+- Read public data with a GitHub token that has no scopes, so it cannot see private repos.
 - Validate usernames and pass them as GraphQL variables.
 - Let people remove their cached recap and opt out of the benchmark.
 
