@@ -1,7 +1,7 @@
 from collections import Counter
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Any
+from typing import Any, Callable
 
 FIRST_YEAR = 2008  # first year GitHub was launched
 ONE_DAY = timedelta(days=1)
@@ -68,6 +68,29 @@ def busiest_days(days: dict[date, int]) -> dict[str, Any] | None:
     return {"count": most, "dates": [day.isoformat() for day in sorted(days) if days[day] == most]}
 
 
+def daily_averages(days: dict[date, int], group: Callable[[date], str]) -> dict[str, float]:
+    """Average contributions per day in each group, counting days with none."""
+    groups: dict[str, list[int]] = {}
+    for day in sorted(days):
+        groups.setdefault(group(day), []).append(days[day])
+    return {name: sum(counts) / len(counts) for name, counts in groups.items()}
+
+
+def highest(averages: dict[str, float]) -> dict[str, Any] | None:
+    if not any(averages.values()):
+        return None
+    name = max(averages, key=lambda n: averages[n])
+    return {"name": name, "average": round(averages[name], 1)}
+
+
+def top_repo(commit_repos: list[dict[str, Any]]) -> dict[str, Any] | None:
+    public = [item for item in commit_repos if not item["repository"]["isPrivate"]]
+    if not public:
+        return None
+    top = max(public, key=lambda item: item["contributions"]["totalCount"])
+    return {"name": top["repository"]["nameWithOwner"], "commits": top["contributions"]["totalCount"]}
+
+
 def top_languages(commit_repos: list[dict[str, Any]], limit: int = 5) -> list[dict[str, Any]]:
     """Split each repo's commits across its languages by share of code."""
     weights: Counter[str] = Counter()
@@ -105,6 +128,8 @@ def totals(collection: dict[str, Any], days: dict[date, int]) -> dict[str, int]:
 def build_recap(current: dict[str, Any], previous: dict[str, Any], period: Period) -> dict[str, Any]:
     days = daily_counts(current)
     created = current["repositoryContributions"]["nodes"]
+    commit_repos = current["commitContributionsByRepository"]
+    month_averages = daily_averages(days, lambda day: day.strftime("%B"))
     return {
         "start": period.start.isoformat(),
         "end": period.end.isoformat(),
@@ -114,6 +139,11 @@ def build_recap(current: dict[str, Any], previous: dict[str, Any], period: Perio
         "empty_repos_created": sum(node["repository"]["isEmpty"] for node in created),
         "longest_streak": longest_streak(days),
         "busiest_days": busiest_days(days),
-        "languages": top_languages(current["commitContributionsByRepository"]),
+        "active_days": sum(count > 0 for count in days.values()),
+        "top_weekday": highest(daily_averages(days, lambda day: day.strftime("%A"))),
+        "top_month": highest(month_averages),
+        "month_averages": {month: round(average, 1) for month, average in month_averages.items()},
+        "top_repo": top_repo(commit_repos),
+        "languages": top_languages(commit_repos),
         "days": [{"date": day.isoformat(), "count": days[day]} for day in sorted(days)],
     }

@@ -3,7 +3,17 @@ from typing import Any
 
 import pytest
 
-from app.recap import build_recap, busiest_days, daily_counts, get_period, longest_streak, top_languages
+from app.recap import (
+    build_recap,
+    busiest_days,
+    daily_averages,
+    daily_counts,
+    get_period,
+    highest,
+    longest_streak,
+    top_languages,
+    top_repo,
+)
 
 
 def make_days(start: date, *counts: int) -> dict[date, int]:
@@ -34,6 +44,7 @@ def make_repo(commits: int, private: bool = False, **sizes: int) -> dict[str, An
     return {
         "contributions": {"totalCount": commits},
         "repository": {
+            "nameWithOwner": f"someone/repo-{commits}",
             "isPrivate": private,
             "languages": {
                 "totalSize": sum(sizes.values()),
@@ -100,6 +111,22 @@ def test_join_day_does_not_count() -> None:
     assert list(daily_counts(make_collection(days, "2026-01-03T18:00:00Z")).values()) == [1, 2, 0]
 
 
+def test_averages_count_quiet_days() -> None:
+    # jan 30 to feb 2: february only has two days so far
+    averages = daily_averages(make_days(date(2026, 1, 30), 4, 0, 3, 3), lambda day: day.strftime("%B"))
+    assert averages == {"January": 2, "February": 3}
+    assert highest(averages) == {"name": "February", "average": 3}
+    assert highest({"January": 0}) is None
+
+
+def test_top_repo_is_never_private() -> None:
+    assert top_repo([make_repo(3), make_repo(8), make_repo(99, private=True)]) == {
+        "name": "someone/repo-8",
+        "commits": 8,
+    }
+    assert top_repo([make_repo(99, private=True)]) is None
+
+
 def test_languages_are_weighted_by_commits() -> None:
     repos = [make_repo(30, Python=50, HTML=50), make_repo(10, Go=9000), make_repo(5), make_repo(99, private=True, C=1)]
     assert [(item["name"], item["percent"]) for item in top_languages(repos)] == [
@@ -117,4 +144,7 @@ def test_recap_for_someone_who_only_joined() -> None:
     assert recap["totals"]["contributions"] == 0
     assert recap["longest_streak"] == 0
     assert recap["busiest_days"] is None
+    assert recap["active_days"] == 0
+    assert recap["top_weekday"] is None
+    assert recap["top_repo"] is None
     assert recap["empty_repos_created"] == 1
