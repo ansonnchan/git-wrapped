@@ -2,7 +2,7 @@
 
 Enter a GitHub username and get a yearly or monthly recap: contribution graph, totals, streaks, a personality, a sarcastic roast and a share card. No account needed.
 
-**Status:** phase 0 (feasibility) is done. No app code is built yet, and numbers are targets or estimates unless marked as measured.
+**Status:** phase 0 (feasibility) is done. In phase 1A, the stats and a local API work; caching, the website and deployment are not built yet. All numbers are targets or estimates unless marked as measured.
 
 ## Product
 
@@ -101,14 +101,15 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 | Recap cache | GitHub ID, period, start date | Stats, personality, roast, prompt version, expiry |
 | Username lookup | Lowercase username | GitHub ID, avatar, years with contributions, expiry |
 | Shared recap | Random share ID | Snapshot the user chose to share |
-| Fetch lock | GitHub ID, period, start date | Short expiry |
+| Fetch lock | Lowercase username, period, start date | Short expiry |
 | Rate limits and quota | Visitor or global key | Remaining allowance, last refill |
 | Visitor | Random anonymous ID | First seen date, used to count people |
 | Percentiles | Metric, period, start date | Percentile breakpoints and sample size |
 
 - **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. A period keeps the 1 hour expiry until 2 days after it ends, so late contributions are not missed for a month. Shared recaps stay until the user removes them or the project shuts down. An expired recap is simply fetched from GitHub again. DynamoDB deletes expired items late, so check the expiry time on every read.
-- **Coalescing:** a conditional write takes the fetch lock, so simultaneous requests for one recap cause a single GitHub fetch.
-- **Fallback:** show stale data if GitHub fails.
+- **Coalescing:** a conditional write takes the fetch lock, so simultaneous requests for one recap cause a single GitHub fetch. It uses the username because the GitHub ID is not known until the first fetch finishes.
+- **Fallback:** show stale data if GitHub fails, and wait 30 seconds before trying that recap again. Remember unknown usernames for 10 minutes.
+- **Quota pause:** stop new fetches for everyone when GitHub's allowance runs low or it asks us to slow down. Cached recaps keep working.
 
 ## Benchmark
 
@@ -176,8 +177,8 @@ Each phase is built in its own session and ends with something to show.
 | Phase | Build | Done when |
 | --- | --- | --- |
 | **0. Feasibility** | Test GraphQL cost (including past years), batch size, share of active accounts and what sign-in reveals | Results are written down and the sample target is set |
-| **1A. Recap** | Yearly and monthly stats, year picker, contribution graph, fun comparisons, caching, Terraform and deployment | Anyone can open the site and get a recap |
-| **1B. Fun and sharing** | Personality, roast, share card, optional sign-in and rate limits | Friends can use it and share cards |
+| **1A. Recap** | Yearly and monthly stats, year picker, contribution graph, fun comparisons, caching, quota pause, Terraform and deployment | Anyone can open the site and get a recap |
+| **1B. Fun and sharing** | Personality, roast, share card, optional sign-in and visitor rate limits | Friends can use it and share cards |
 | **2. Benchmark** | Crawler, queue, quota limiter, S3 data and percentiles | Recaps show rankings from a fresh sample |
 | **3. Prove it** | Friend comparison, load tests, dashboard, demo mode and demo video | Metrics below have real numbers |
 
