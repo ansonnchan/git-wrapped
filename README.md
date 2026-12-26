@@ -146,6 +146,7 @@ The model receives computed stats and returns a short structured result. It neve
 - Check the response against a schema, then reject it if it contains a number that is not in the stats.
 - Fall back to a template if the model fails, the check fails or the free quota is spent.
 - Roast habits only, never identity, appearance or ability.
+- Include a "long way to go" line worked out by code, such as "At this rate, you'll finish the Library of Alexandria in 20 years".
 - Leave out repo names, bios and commit messages: anyone can write instructions into them.
 - Keep a test set of stat profiles and measure the incorrect-claim rate when the prompt changes.
 
