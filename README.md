@@ -9,11 +9,12 @@ Enter a GitHub username and get a yearly or monthly recap: contribution graph, t
 A recap includes:
 
 1. **Totals:** commits, pull requests, issues, reviews, repositories with commits, and repositories created (including how many are still empty)
-2. **Patterns:** contribution graph, longest streak, busiest day and top languages
-3. **Change:** each number compared with the previous period
-4. **Personality and roast**
-5. **Share card**
-6. **Benchmark (phase 2):** how the numbers rank against a sample of active developers, such as "47 pull requests, more than 92% of active developers"
+2. **Patterns:** contribution graph, longest streak, active days, busiest days, most active weekday and month, daily averages, top repo and top languages
+3. **Activity:** pull requests merged or closed, reviews given and repos starred
+4. **Change:** each number compared with the previous period
+5. **Personality and roast**
+6. **Share card**
+7. **Benchmark (phase 2):** how the numbers rank against a sample of active developers, such as "47 pull requests, more than 92% of active developers"
 
 ### Periods
 
@@ -89,6 +90,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 - Joining GitHub adds 1 to the calendar on that day. Subtract it before working out streaks, Ghost or who is active.
 - Commits by repository cover at most 100 repos, so breakdowns for very busy accounts can be incomplete.
 - Commit timezones vary, so weekend labels are approximate.
+- Pull request outcomes, reviews and stars cover the latest 100 of each, and load after the main recap because they are slower. Dismissed reviews no longer show their original verdict.
 - Languages use each repo's percentage breakdown, weighted by the user's commits there. This describes the repos, not the lines the user wrote.
 
 ## Data and caching
@@ -172,10 +174,10 @@ Each phase is built in its own session and ends with something to show.
 | Phase | Build | Done when |
 | --- | --- | --- |
 | **0. Feasibility** | Test GraphQL cost (including past years), batch size, share of active accounts and what sign-in reveals | Results are written down and the sample target is set |
-| **1A. Recap** | Yearly and monthly stats, year picker, contribution graph, caching, demo mode, Terraform and deployment | Anyone can open the site and get a recap |
+| **1A. Recap** | Yearly and monthly stats, year picker, contribution graph, caching, Terraform and deployment | Anyone can open the site and get a recap |
 | **1B. Fun and sharing** | Personality, roast, share card, optional sign-in and rate limits | Friends can use it and share cards |
 | **2. Benchmark** | Crawler, queue, quota limiter, S3 data and percentiles | Recaps show rankings from a fresh sample |
-| **3. Prove it** | Friend comparison, load tests, dashboard and demo video | Metrics below have real numbers |
+| **3. Prove it** | Friend comparison, load tests, dashboard, demo mode and demo video | Metrics below have real numbers |
 
 ## Testing and metrics
 
@@ -194,6 +196,7 @@ Each phase is built in its own session and ends with something to show.
 
 ## Later extensions
 
+- Lines of code written. This needs about one request per 100 commits and counts generated files, so it may never be practical
 - Saved recap history, stored in DynamoDB under the GitHub ID of a signed-in user
 - Roast intensity: gentle, normal or brutal
 - README badge showing the current personality
