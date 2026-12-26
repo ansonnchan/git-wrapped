@@ -78,7 +78,7 @@ The browser only talks to Next.js, which forwards requests to the API. This keep
 
 Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by repository and private count ([reference](https://docs.github.com/en/graphql/reference/users)).
 
-**Limits** ([GitHub docs](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api)): 5,000 points an hour per user, plus secondary limits of 100 concurrent requests, 2,000 GraphQL points a minute and 60 seconds of GraphQL CPU time a minute. CPU time is the tightest: in phase 0, back-to-back requests were blocked after about 30 seconds while using few points.
+**Limits** ([GitHub docs](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api)): 5,000 points an hour per user, plus secondary limits of 100 concurrent requests, 2,000 GraphQL points a minute and 60 seconds of GraphQL CPU time a minute. CPU time looks like the tightest: in phase 0, back-to-back requests were blocked after about 30 seconds while using few points.
 
 **What the numbers mean** ([contribution rules](https://docs.github.com/en/account-and-profile/reference/profile-contributions-reference)):
 
