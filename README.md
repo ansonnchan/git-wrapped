@@ -12,9 +12,10 @@ A recap includes:
 2. **Patterns:** contribution graph, longest streak, active days, busiest days, most active weekday and month, daily averages, top repo and top languages
 3. **Activity:** pull requests merged or closed, reviews given and repos starred
 4. **Change:** each number compared with the previous period
-5. **Personality and roast**
-6. **Share card**
-7. **Benchmark (phase 2):** how the numbers rank against a sample of active developers, such as "47 pull requests, more than 92% of active developers"
+5. **Fun comparisons:** such as "If every contribution were a page, you'd have read *The Great Gatsby* 11 times", chosen to suit the size of the number
+6. **Personality and roast**
+7. **Share card**
+8. **Benchmark (phase 2):** how the numbers rank against a sample of active developers, such as "47 pull requests, more than 92% of active developers"
 
 ### Periods
 
@@ -174,7 +175,7 @@ Each phase is built in its own session and ends with something to show.
 | Phase | Build | Done when |
 | --- | --- | --- |
 | **0. Feasibility** | Test GraphQL cost (including past years), batch size, share of active accounts and what sign-in reveals | Results are written down and the sample target is set |
-| **1A. Recap** | Yearly and monthly stats, year picker, contribution graph, caching, Terraform and deployment | Anyone can open the site and get a recap |
+| **1A. Recap** | Yearly and monthly stats, year picker, contribution graph, fun comparisons, caching, Terraform and deployment | Anyone can open the site and get a recap |
 | **1B. Fun and sharing** | Personality, roast, share card, optional sign-in and rate limits | Friends can use it and share cards |
 | **2. Benchmark** | Crawler, queue, quota limiter, S3 data and percentiles | Recaps show rankings from a fresh sample |
 | **3. Prove it** | Friend comparison, load tests, dashboard, demo mode and demo video | Metrics below have real numbers |
