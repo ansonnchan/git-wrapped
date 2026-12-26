@@ -112,7 +112,7 @@ The benchmark follows the same group of active developers over time.
 
 1. **Pick** random GitHub account IDs. Popular repos would bias the sample towards unusually active people.
 2. **Filter** out organizations, bots and accounts with no visible contributions in the last 12 months.
-3. **Refresh** the same developers every week, so current month and year rankings stay up to date. Request 20 developers per query and split any batch that fails.
+3. **Refresh** the same developers every week, so current month and year rankings stay up to date. Request 20 developers per query and split any batch that fails. Start on Sunday at 11 pm Eastern, when traffic should be low. Visitors keep seeing the last finished rankings until the new ones are ready.
 4. **Replace** inactive developers and add new accounts every month.
 5. **Compare** visitors only with developers who were active in the same period, using publicly visible counts on both sides.
 
