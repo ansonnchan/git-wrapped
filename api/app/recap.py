@@ -1,0 +1,119 @@
+from collections import Counter
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Any
+
+FIRST_YEAR = 2008  # first year GitHub was launched
+ONE_DAY = timedelta(days=1)
+
+
+@dataclass(frozen=True)
+class Period:
+    start: date
+    end: date  # last day included, never later than today
+    finished: bool
+    previous_start: date
+    previous_end: date
+
+
+def get_period(year: int, month: int | None, today: date) -> Period:
+    if not FIRST_YEAR <= year <= today.year or month not in (None, *range(1, 13)):
+        raise ValueError("invalid period")
+
+    start = date(year, month or 1, 1)
+    if start > today:
+        raise ValueError("period has not started")
+
+    # day 28 + 4 days always lands in the next month
+    next_start = (date(year, month or 12, 28) + timedelta(days=4)).replace(day=1)
+    last_day = next_start - ONE_DAY
+    previous_last_day = start - ONE_DAY
+    previous_start = previous_last_day.replace(day=1) if month else date(year - 1, 1, 1)
+
+    if last_day < today:
+        return Period(start, last_day, True, previous_start, previous_last_day)
+
+    # compare the same number of days, unless the previous period is shorter
+    previous_end = min(previous_start + (today - start), previous_last_day)
+    return Period(start, today, False, previous_start, previous_end)
+
+
+def daily_counts(collection: dict[str, Any]) -> dict[date, int]:
+    days = {
+        date.fromisoformat(day["date"]): day["contributionCount"]
+        for week in collection["contributionCalendar"]["weeks"]
+        for day in week["contributionDays"]
+    }
+    # joining GitHub for the first time is counted as a contribution
+    if joined := collection["joinedGitHubContribution"]:
+        joined_day = date.fromisoformat(joined["occurredAt"][:10])
+        if days.get(joined_day):
+            days[joined_day] -= 1
+    return days
+
+
+def longest_streak(days: dict[date, int]) -> int:
+    longest = current = 0
+    for day in sorted(days):
+        current = current + 1 if days[day] else 0
+        longest = max(longest, current)
+    return longest
+
+
+def busiest_days(days: dict[date, int]) -> dict[str, Any] | None:
+    """Every day tied for the most contributions of any kind, not just commits."""
+    most = max(days.values(), default=0)
+    if most == 0:
+        return None
+    return {"count": most, "dates": [day.isoformat() for day in sorted(days) if days[day] == most]}
+
+
+def top_languages(commit_repos: list[dict[str, Any]], limit: int = 5) -> list[dict[str, Any]]:
+    """Split each repo's commits across its languages by share of code."""
+    weights: Counter[str] = Counter()
+    colors: dict[str, str | None] = {}
+    for item in commit_repos:
+        languages = item["repository"]["languages"]
+        # token cannot see private repos; skip them anyway in case it is ever swapped
+        if item["repository"]["isPrivate"] or not languages["totalSize"]:
+            continue
+        for edge in languages["edges"]:
+            name = edge["node"]["name"]
+            colors[name] = edge["node"]["color"]
+            weights[name] += item["contributions"]["totalCount"] * edge["size"] / languages["totalSize"]
+
+    total = sum(weights.values())
+    return [
+        {"name": name, "color": colors[name], "percent": round(100 * weight / total, 1)}
+        for name, weight in weights.most_common(limit)
+    ]
+
+
+def totals(collection: dict[str, Any], days: dict[date, int]) -> dict[str, int]:
+    return {
+        "contributions": sum(days.values()),
+        "commits": collection["totalCommitContributions"],
+        "pull_requests": collection["totalPullRequestContributions"],
+        "issues": collection["totalIssueContributions"],
+        "reviews": collection["totalPullRequestReviewContributions"],
+        "private": collection["restrictedContributionsCount"],
+        "repos_with_commits": collection["totalRepositoriesWithContributedCommits"],
+        "repos_created": collection["repositoryContributions"]["totalCount"],
+    }
+
+
+def build_recap(current: dict[str, Any], previous: dict[str, Any], period: Period) -> dict[str, Any]:
+    days = daily_counts(current)
+    created = current["repositoryContributions"]["nodes"]
+    return {
+        "start": period.start.isoformat(),
+        "end": period.end.isoformat(),
+        "finished": period.finished,
+        "totals": totals(current, days),
+        "previous_totals": totals(previous, daily_counts(previous)),
+        "empty_repos_created": sum(node["repository"]["isEmpty"] for node in created),
+        "longest_streak": longest_streak(days),
+        "busiest_days": busiest_days(days),
+        "languages": top_languages(current["commitContributionsByRepository"]),
+        "days": [{"date": day.isoformat(), "count": days[day]} for day in sorted(days)],
+    }
