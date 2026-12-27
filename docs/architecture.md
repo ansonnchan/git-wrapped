@@ -1,0 +1,80 @@
+# Architecture
+
+How GitHub Wrapped works. See [design](design.md) for the product rules.
+
+## Overview
+
+```text
+Browser
+   |
+   v
+Next.js on Vercel ---- demo mode ----> saved example recaps (JSON)
+   |
+   v
+FastAPI on AWS Lambda ----> DynamoDB (cache, share links, limits, percentiles)
+   |-- on cache miss -----> GitHub GraphQL
+   |-- for the roast -----> LLM API --> fact check --> template fallback
+
+Phase 2: benchmark
+
+EventBridge --> SQS --> crawler Lambda --> GitHub GraphQL
+                 |            |
+                 v            v
+        dead-letter queue     S3 (Parquet) --> DuckDB job --> percentiles in DynamoDB
+```
+
+| Part | Choice | Why |
+| --- | --- | --- |
+| Website | Next.js, TypeScript, Vercel | Stays online after the AWS account closes |
+| API and workers | Python, FastAPI, AWS Lambda | One language for the API, crawler and analytics |
+| Database | DynamoDB | Mostly key lookups; has atomic updates and automatic expiry |
+| Crawl jobs | SQS and EventBridge | Retries, dead-letter queue and scheduling |
+| Raw benchmark data | S3 as Parquet | Too large and analytical for DynamoDB |
+| Analysis | DuckDB | Reads Parquet directly, with no cluster to run |
+| Infrastructure | Terraform and GitHub Actions | Repeatable setup and deploys |
+
+The browser only talks to Next.js, which forwards requests to the API. This keeps sign-in cookies on one domain.
+
+## GitHub data
+
+Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by repository and private count ([reference](https://docs.github.com/en/graphql/reference/users)).
+
+**Limits** ([GitHub docs](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api)): 5,000 points an hour per user, plus secondary limits of 100 concurrent requests, 2,000 GraphQL points a minute and 60 seconds of GraphQL CPU time a minute. CPU time looks like the tightest: in phase 0, back-to-back requests were blocked after about 30 seconds while using few points.
+
+**What the numbers mean** ([contribution rules](https://docs.github.com/en/account-and-profile/reference/profile-contributions-reference)):
+
+- Commits count on the default branch or `gh-pages`, not in forks, with a linked email.
+- Without sign-in, private work shows only as counts, and only if the user publishes it. Zero does not prove there is none.
+- With `read:user` sign-in, private work is included in the normal totals and calendar, even if the user hides it on their profile. The separate private count becomes 0, so work out the private share by comparing with the signed-out result.
+- Joining GitHub adds 1 to the calendar on that day. Subtract it before working out streaks, Ghost or who is active.
+- Commits by repository cover at most 100 repos, so breakdowns for very busy accounts can be incomplete.
+- Commit timezones vary, so weekend labels are approximate.
+- Pull request outcomes, reviews and stars cover the latest 100 of each, and load after the main recap because they are slower. Dismissed reviews no longer show their original verdict.
+- Languages use each repo's percentage breakdown, weighted by the user's commits there. This describes the repos, not the lines the user wrote.
+
+## Data and caching
+
+| DynamoDB record | Key | Contents |
+| --- | --- | --- |
+| Recap cache | GitHub ID, period, start date | Stats, personality, roast, prompt version, expiry |
+| Username lookup | Lowercase username | GitHub ID, avatar, expiry |
+| Shared recap | Random share ID | Snapshot the user chose to share |
+| Fetch lock | Lowercase username, period, start date | Short expiry |
+| Rate limits and quota | Visitor or global key | Remaining allowance, last refill |
+| Visitor | Random anonymous ID | First seen date, used to count people |
+| Percentiles | Metric, period, start date | Percentile breakpoints and sample size |
+
+- **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. A period keeps the 1 hour expiry until 2 days after it ends, so late contributions are not missed for a month. Shared recaps stay until the user removes them or the project shuts down. An expired recap is simply fetched from GitHub again. DynamoDB deletes expired items late, so check the expiry time on every read.
+- **Coalescing:** a conditional write takes the fetch lock, so simultaneous requests for one recap cause a single GitHub fetch. It uses the username because the GitHub ID is not known until the first fetch finishes.
+- **Fallback:** show stale data if GitHub fails, and wait 30 seconds before trying that recap again. Remember unknown usernames for 10 minutes.
+- **Quota pause:** stop new fetches for everyone when GitHub's allowance runs low or it asks us to slow down. Cached recaps keep working.
+
+## Privacy and security
+
+- Request basic read access at sign-in, never the `repo` permission, which also grants write access.
+- Keep the visitor's GitHub token in an encrypted, HTTP-only, short-lived cookie, never in the database.
+- Never put private results in the public cache. Save them only if the user chooses to share.
+- Keep server secrets out of the browser and the repo.
+- Read public data with a GitHub token that has no scopes, so it cannot see private repos.
+- Validate usernames and pass them as GraphQL variables.
+- Let people remove their cached recap and opt out of the benchmark.
