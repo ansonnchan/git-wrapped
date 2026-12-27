@@ -1,0 +1,27 @@
+:root {
+  --cream: #f8ecd8;
+  --amber: #ffc67d;
+  --night: #22334a;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--cream);
+  font: 500 17px/1.5 var(--sans), system-ui, sans-serif;
+}
+
+h1 {
+  margin: 0;
+  font: 400 46px/1 var(--serif), Georgia, serif;
+}
