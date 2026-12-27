@@ -8,6 +8,8 @@ import { EmptyYear, Problem } from './Problem';
 import { Recap } from './Recap';
 
 const HOLD = 2400; // long enough to see the tractor hit the snowman
+const GIVE_UP = 35_000; // the server gives up after 30 s, so by now the connection has dropped
+const DROPPED: Result = { ok: false, problem: 'down', retryAfter: null };
 const MAX_RETRIES = 3;
 const SHORT_WAIT = 5; // the api asks for this when a recap is nearly ready
 
@@ -26,14 +28,19 @@ export function RecapPage({ name, days, reply }: { name: string; days: number; r
     started.current ||= Date.now();
 
     async function wait() {
-      const result = await reply;
+      let result: Result;
+      try {
+        result = await Promise.race([reply, pause(GIVE_UP).then(() => DROPPED)]);
+      } catch {
+        result = DROPPED;
+      }
       if (left) return;
 
       if (!result.ok && result.problem === 'bad-year') return router.replace(`/u/${name}`);
 
-      const soon = !result.ok && result.problem === 'busy' && result.retryAfter !== null && result.retryAfter <= SHORT_WAIT;
-      if (soon && retries.current < MAX_RETRIES) {
-        await pause(result.retryAfter! * 1000);
+      const seconds = !result.ok && result.problem === 'busy' ? result.retryAfter : null;
+      if (seconds !== null && seconds <= SHORT_WAIT && retries.current < MAX_RETRIES) {
+        await pause(seconds * 1000);
         if (left) return;
         retries.current++;
         return router.refresh(); // brings a new reply, while the loading screen stays up

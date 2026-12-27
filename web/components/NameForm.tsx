@@ -1,32 +1,41 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import type { SubmitEvent } from 'react';
+import { useRef, useState, type SubmitEvent } from 'react';
+import { readName } from '../lib/names';
 
 export function NameForm({ button }: { button: string }) {
   const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [problem, setProblem] = useState('');
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const name = String(new FormData(event.currentTarget).get('user')).replace(/[^a-z0-9-]/gi, '');
-    if (name) router.push(`/u/${name}`);
+    const typed = input.current!.value;
+    const name = readName(typed);
+    if (name) return router.push(`/u/${name}`);
+    setProblem(typed.trim() ? 'that’s not how github spells names.' : 'i’ll need a name first.');
+    input.current!.focus();
   }
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} noValidate>
       <label>
         <span>@</span>
         <input
-          name="user"
+          ref={input}
           aria-label="GitHub username"
+          aria-describedby="name-problem"
+          aria-invalid={problem !== ''}
           placeholder="github-username"
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          maxLength={39}
+          onChange={() => setProblem('')}
         />
       </label>
       <button className="go">{button}</button>
+      <span id="name-problem" className="problem" role="alert">{problem}</span>
     </form>
   );
 }
