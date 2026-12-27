@@ -1,10 +1,12 @@
 import os
+import time
 from datetime import date
 from typing import Any
 
 import httpx
 
 from app import quota
+from app.log import count
 from app.recap import Period
 
 
@@ -73,8 +75,7 @@ query($id: ID!, $from: DateTime!, $to: DateTime!) {
 
 
 def query_user(query: str, **variables: str) -> dict[str, Any]:
-    if quota.is_paused():
-        raise GitHubPaused
+    start = time.perf_counter()
     try:
         response = httpx.post(
             "https://api.github.com/graphql",
@@ -84,6 +85,9 @@ def query_user(query: str, **variables: str) -> dict[str, Any]:
         )
     except httpx.HTTPError as error:
         raise GitHubError(f"request failed: {type(error).__name__}") from error
+    finally:
+        count("github_calls")
+        count("github_ms", round((time.perf_counter() - start) * 1000))
     try:
         body = response.json()
     except ValueError:

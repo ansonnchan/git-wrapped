@@ -11,6 +11,7 @@ from local import TABLE, create_table
 def fake_dynamodb(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
     monkeypatch.setenv("TABLE_NAME", TABLE)
+    monkeypatch.setenv("API_SECRET", "")
     with mock_aws():
         create_table()
         db.table.cache_clear()

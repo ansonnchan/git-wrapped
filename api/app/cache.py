@@ -6,8 +6,11 @@ from typing import Any
 
 from botocore.exceptions import ClientError
 
+from app import quota
 from app.db import is_fresh, read, table
 from app.github import GitHubError, GitHubPaused, UserNotFound
+from app.limits import TooManyRequests, spend_token
+from app.log import count
 from app.recap import Period
 
 # change this when the saved format changes, so old records are ignored
@@ -97,10 +100,12 @@ def get_or_fetch(key: str, seconds: int, fetch: Callable[[], Any]) -> Any:
     while True:
         item = read(key)
         if is_fresh(item):
+            count("cache_hit")
             return value_of(item)
         if take_lock(key):
             break
         if item:
+            count("cache_old")
             return value_of(item)
         if is_paused(key):
             raise GitHubError("failed moments ago, not retrying yet")
@@ -111,22 +116,28 @@ def get_or_fetch(key: str, seconds: int, fetch: Callable[[], Any]) -> Any:
     # another request may have finished between our read and taking the lock
     item = read(key, consistent=True)
     if is_fresh(item):
+        count("cache_hit")
         release_lock(key)
         return value_of(item)
 
+    count("cache_miss")
     try:
+        if quota.is_paused():
+            raise GitHubPaused
+        spend_token()
         value = fetch()
     except UserNotFound:
         save(key, None, NOT_FOUND_SECONDS)
         release_lock(key)
         raise
     except Exception as error:
-        if isinstance(error, GitHubPaused):
-            release_lock(key)  # the app-wide pause already stops retries
+        if isinstance(error, GitHubPaused | TooManyRequests):
+            release_lock(key)  # these already stop retries on their own
         else:
             pause(key)
-        if item and isinstance(error, GitHubError):
-            print(f"showing old data, GitHub failed: {error}")
+        if item and isinstance(error, GitHubError | TooManyRequests):
+            print(f"showing old data: {type(error).__name__} {error}")
+            count("cache_old")
             return value_of(item)
         raise
     save(key, value, seconds)

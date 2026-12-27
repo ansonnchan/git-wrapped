@@ -1,17 +1,47 @@
+import hmac
+import json
+import os
+import time
+from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime
 from typing import Annotated, Any
 
 from botocore.exceptions import BotoCoreError, ClientError
-from fastapi import Depends, FastAPI, HTTPException, Path, Request
+from fastapi import Depends, FastAPI, HTTPException, Path, Request, Response
 from fastapi.responses import JSONResponse
 
-from app import cache, github
+from app import cache, github, limits, log
 from app.activity import build_activity
 from app.recap import Period, build_recap, get_period
 
 app = FastAPI(title="GitHub Wrapped")
 
 Username = Annotated[str, Path(pattern=r"^[A-Za-z0-9-]{1,39}$")]
+
+
+@app.middleware("http")
+async def handle_request(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    # only our website may call the api, which also means its x-visitor-ip can be trusted
+    secret = os.environ["API_SECRET"]  # empty when running locally
+    if secret and not hmac.compare_digest(request.headers.get("x-api-secret", "").encode(), secret.encode()):
+        return JSONResponse({"detail": "forbidden"}, 403)
+
+    address = request.headers.get("x-visitor-ip") or (request.client.host if request.client else "")
+    limits.visitor.set(limits.visitor_key(address))
+    counts: dict[str, int] = {}
+    log.counts.set(counts)
+
+    start = time.perf_counter()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        # the route instead of the full path, so usernames are not logged
+        route = getattr(request.scope.get("route"), "path", "unknown")
+        ms = round((time.perf_counter() - start) * 1000)
+        print(json.dumps({"route": route, "status": status, "ms": ms, **counts}), flush=True)
 
 
 def get_today() -> date:
@@ -47,6 +77,12 @@ def github_failed(request: Request, error: github.GitHubError) -> JSONResponse:
 @app.exception_handler(github.GitHubPaused)
 def github_paused(request: Request, error: github.GitHubPaused) -> JSONResponse:
     return JSONResponse({"detail": "too busy for new recaps right now, try again later"}, 503, {"Retry-After": "60"})
+
+
+@app.exception_handler(limits.TooManyRequests)
+def too_many_requests(request: Request, error: limits.TooManyRequests) -> JSONResponse:
+    detail = "you've opened a lot of new recaps, try again in a minute"
+    return JSONResponse({"detail": detail}, 429, {"Retry-After": str(limits.SECONDS_PER_TOKEN)})
 
 
 @app.exception_handler(cache.StillFetching)

@@ -1,3 +1,4 @@
+import json
 import time
 from collections.abc import Callable
 from datetime import date
@@ -8,7 +9,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app import cache
+from app import cache, limits
 from app.main import app, get_today
 from local import TABLE
 from tests.test_recap import make_collection, make_days
@@ -260,3 +261,38 @@ def test_old_recap_is_shown_while_paused(fake_github: FakeGitHub, monkeypatch: p
     monkeypatch.setattr(time, "time", lambda: later)
     fake_github.reply = lambda sent: httpx.Response(429)
     assert client.get("/users/someone/recap").json() == first
+
+
+def test_greedy_visitor_is_limited_but_others_are_not(
+    fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(limits, "BURST", 2)
+    fake_github.reply = recap_reply
+    greedy, other = {"X-Visitor-IP": "203.0.113.7"}, {"X-Visitor-IP": "203.0.113.8"}
+    assert client.get("/users/someone/recap", headers=greedy).status_code == 200
+    refused = client.get("/users/new/recap", headers=greedy)
+    assert (refused.status_code, refused.headers["Retry-After"]) == (429, "60")
+    # saved recaps are free
+    assert client.get("/users/someone/recap", headers=greedy).status_code == 200
+    assert client.get("/users/new/recap", headers=other).status_code == 200
+
+
+def test_only_our_website_can_call_the_api(fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("API_SECRET", "right")
+    fake_github.reply = recap_reply
+    for headers in ({}, {"X-API-Secret": "wrong"}):
+        assert client.get("/users/someone/recap", headers=headers).status_code == 403
+    assert fake_github.sent == []
+    assert client.get("/users/someone/recap", headers={"X-API-Secret": "right"}).status_code == 200
+
+
+def test_log_line_has_no_username(fake_github: FakeGitHub, capsys: pytest.CaptureFixture[str]) -> None:
+    fake_github.reply = recap_reply
+    client.get("/users/someone/recap")
+    client.get("/users/someone/recap")
+    output = capsys.readouterr().out
+    first, second = [json.loads(line) for line in output.splitlines()]
+    assert "someone" not in output
+    assert first["route"] == "/users/{username}/recap"
+    assert (first["cache_miss"], first["github_calls"]) == (2, 2)
+    assert (second["cache_hit"], "github_calls" in second) == (2, False)
