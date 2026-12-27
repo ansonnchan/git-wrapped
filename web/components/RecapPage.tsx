@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Result } from '../lib/api';
 import { Hello } from './Hello';
 import { EmptyYear, Problem } from './Problem';
+import { Recap } from './Recap';
 
 const HOLD = 2400; // long enough to see the tractor hit the snowman
 const MAX_RETRIES = 3;
@@ -56,28 +57,22 @@ export function RecapPage({ name, days, reply }: { name: string; days: number; r
   }, [reply, name, router]);
 
   const result = shown?.reply === reply ? shown.result : null;
-  return <div aria-live="polite">{screen()}</div>;
+  if (result?.ok && result.recap.totals.contributions > 0) return <Recap recap={result.recap} />;
 
-  function screen() {
-    if (!result) {
-      return (
-        <Hello key="loading" note title="Hold on..." mood="deadpan" snowman="playing">
+  return (
+    <div aria-live="polite">
+      {!result && (
+        <Hello note title="Hold on..." mood="deadpan" snowman="playing">
           <p>
             Gathering {days} {days === 1 ? 'day' : 'days'} of code for @{name}
             <span className="dots"><i>.</i><i>.</i><i>.</i></span>
           </p>
         </Hello>
-      );
-    }
-    if (!result.ok) {
-      if (result.problem === 'bad-year') return null;
-      return <Problem key="problem" kind={result.problem} name={name} retry={() => router.refresh()} />;
-    }
-    if (result.recap.totals.contributions === 0) return <EmptyYear key="empty" recap={result.recap} />;
-    return (
-      <Hello key="recap" note title={`@${result.recap.user.login}, ${result.recap.start.slice(0, 4)}`} mood="happy">
-        <p>{result.recap.totals.contributions} contributions. the rest of the recap comes next.</p>
-      </Hello>
-    );
-  }
+      )}
+      {result?.ok && <EmptyYear recap={result.recap} />}
+      {result?.ok === false && result.problem !== 'bad-year' && (
+        <Problem kind={result.problem} name={name} retry={() => router.refresh()} />
+      )}
+    </div>
+  );
 }

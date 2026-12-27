@@ -420,7 +420,460 @@ form .go {
   background: radial-gradient(closest-side, #ffdf9a80, transparent);
 }
 
+/* story: one phone-shaped card over the clearing, with the mascot around its edges */
+.story {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+}
+.top {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px max(18px, 3vw);
+  font-size: 15px;
+}
+.top span {
+  flex: 1;
+}
+.top button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.top svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+.zones button {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  padding: 0 22px;
+  border: 0;
+  outline-offset: -8px;
+  background: none;
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.zones button:hover {
+  opacity: 1;
+}
+.zones svg {
+  display: block;
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.zones .prev {
+  left: 0;
+  width: 32%;
+}
+.zones .next {
+  right: 0;
+  width: 68%;
+}
+.zones .next svg {
+  margin-left: auto;
+}
+.deck {
+  position: absolute;
+  top: clamp(104px, 16.5vh, 150px);
+  bottom: clamp(26px, 6vh, 60px);
+  left: 50%;
+  z-index: 2;
+  width: min(400px, 100vw - 28px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.card {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  border: 1px solid #f8ecd838;
+  border-radius: 20px;
+  background: #1a293dd6;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 18px 44px -14px #0c1624b3;
+}
+.bars {
+  display: flex;
+  gap: 5px;
+}
+.bars i {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #f8ecd840;
+}
+.bars i::after {
+  content: '';
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.bars .done::after {
+  transform: none;
+}
+.bars .now::after {
+  animation: fill var(--d) linear forwards;
+}
+.paused .now::after {
+  animation-play-state: paused;
+}
+@keyframes fill {
+  to { transform: none; }
+}
+
+.slide {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(8px, 2.1vh, 18px);
+  text-align: center;
+}
+.slide > * {
+  animation: up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.slide > :nth-child(2) {
+  animation-delay: 0.1s;
+}
+.slide > :nth-child(3) {
+  animation-delay: 0.25s;
+}
+.slide > :nth-child(n + 4) {
+  animation-delay: 0.4s;
+}
+@keyframes up {
+  from { opacity: 0; transform: translateY(14px); }
+}
+.slide h2 {
+  font-size: 30px;
+}
+.slide p {
+  max-width: 32ch;
+  font-size: 16px;
+  opacity: 0.92;
+}
+.slide .title {
+  font-size: 15px;
+  opacity: 0.8;
+}
+.slide hr {
+  width: 44px;
+  height: 1px;
+  margin: clamp(2px, 1vh, 10px) 0;
+  border: 0;
+  background: #f8ecd84d;
+}
+.big,
+.num,
+.ties {
+  font-family: var(--title);
+  font-variant-numeric: lining-nums;
+}
+.big {
+  font-size: min(27cqw, 16vh);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+/* long names shrink to stay on one line */
+.big.word {
+  max-width: 100%;
+  font-size: clamp(24px, 150cqw / var(--len), min(19cqw, 12vh));
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.slide .say {
+  display: grid;
+  align-items: center;
+  min-height: 5em;
+  font-size: min(7cqw, 3.9vh);
+  line-height: 1.25;
+}
+.badge {
+  padding: 5px 12px;
+  border: 1px solid #ffc67d66;
+  border-radius: 9px;
+  background: #ffc67d24;
+  color: var(--amber);
+  font-size: 15px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+.tiles div {
+  display: grid;
+  align-content: center;
+  padding: clamp(8px, 2.6vh, 26px) 6px;
+  border: 1px solid #f8ecd82b;
+  border-radius: 14px;
+  background: #f8ecd80d;
+  font-size: 15px;
+}
+.tiles small {
+  min-height: 1.5em;
+  font-size: 13px;
+  opacity: 0.75;
+}
+.num {
+  display: block;
+  font-size: min(13cqw, 7.5vh);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+/* tied days, two in a row and smaller the more there are */
+.ties {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.7em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(14px, 21vh / var(--rows), min(12cqw, 7vh));
+  line-height: 1.2;
+}
+
+.graph {
+  display: flex;
+  width: 100%;
+}
+.graph svg {
+  flex: 1;
+  display: block;
+  overflow: visible;
+}
+.graph text {
+  fill: currentColor;
+  font-size: 8.5px;
+}
+.graph g {
+  animation: show 0.5s backwards;
+}
+.graph .l0 { fill: #ffffff17; }
+.graph .l1 { fill: #4f6f86; }
+.graph .l2 { fill: #8aa8a6; }
+.graph .l3 { fill: #d3c48e; }
+.graph .l4 { fill: #ffc67d; }
+.slide .graph {
+  margin: clamp(6px, 1.6vh, 14px) 0;
+}
+.slide .graph text {
+  font-size: 17px;
+}
+@keyframes show {
+  from { opacity: 0; }
+}
+
+/* each month is a pine, as tall as its daily average */
+.months {
+  --h: min(27vh, 215px);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+  width: 100%;
+  height: calc(var(--h) + 34px);
+  padding: 0 6px;
+  font-size: 13px;
+}
+/* the snow they stand in, right across the card */
+.months::before {
+  content: '';
+  position: absolute;
+  inset: auto -16px 0;
+  height: 44px;
+  background: linear-gradient(#c5d3e0, #8fa5ba 45%, #8fa5ba00);
+  clip-path: polygon(0 22%, 12% 10%, 27% 4%, 42% 12%, 58% 22%, 74% 14%, 88% 3%, 100% 8%, 100% 100%, 0 100%);
+}
+.months div {
+  position: relative;
+  display: grid;
+  grid-template-columns: 100%;
+  justify-items: center;
+  color: #1b2a3d;
+}
+.months b {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  align-items: center;
+  height: 28px;
+  font-weight: 600;
+}
+.months i {
+  --t: calc(var(--v) * var(--h));
+  position: relative;
+  display: block;
+  width: calc(var(--t) * 0.34 + 12px);
+  height: max(12px, var(--t));
+  margin-bottom: -3px;
+  transform-origin: bottom;
+  animation: grow 0.8s var(--delay) cubic-bezier(0.2, 0.8, 0.3, 1.1) backwards;
+}
+.months img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.months .best {
+  z-index: 2;
+}
+.months .best img + img {
+  animation: show 0.7s 1.3s backwards;
+}
+.months .best::before {
+  content: '';
+  position: absolute;
+  inset: auto -34px 2px;
+  height: 46px;
+  background: radial-gradient(#ffc67db0, #ffc67d00 68%);
+}
+@keyframes grow {
+  from { transform: scaleY(0); }
+}
+
+.langs {
+  display: grid;
+  gap: clamp(5px, 1.1vh, 9px);
+  width: 100%;
+  font-size: 15px;
+}
+.langs div {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: clamp(28px, 5.2vh, 40px);
+  padding: 0 14px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #f8ecd814;
+}
+.langs span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.langs i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 99px;
+  transform-origin: left;
+  animation: wide 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.logo {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask: center / contain no-repeat;
+}
+.logo.dot {
+  width: 9px;
+  height: 9px;
+  margin: 4.5px;
+  border-radius: 50%;
+  mask: none;
+}
+@keyframes wide {
+  from { transform: scaleX(0); }
+}
+
+/* peeking over the top edge, or standing by a bottom corner when there is room beside the card */
+.pal {
+  position: absolute;
+  filter: brightness(0.93) saturate(0.88);
+  animation: peek 0.5s 0.15s cubic-bezier(0.2, 0.8, 0.3, 1.2) backwards;
+}
+.pal img {
+  width: 100%;
+}
+.pal.by-peek {
+  right: 26px;
+  bottom: 100%;
+  width: clamp(100px, 16vh, 140px);
+  aspect-ratio: 1.36;
+  overflow: hidden;
+}
+.pal.by-peek img {
+  animation: rise-up 0.5s 0.15s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+.pal.by-left,
+.pal.by-right {
+  bottom: -16px;
+  z-index: 2;
+  width: clamp(130px, 23vh, 200px);
+}
+.pal.by-left {
+  right: calc(100% - 46px);
+}
+.pal.by-right {
+  left: calc(100% - 46px);
+}
+@keyframes peek {
+  from { opacity: 0; }
+}
+@keyframes rise-up {
+  from { transform: translateY(60%); }
+}
+
+/* for screen readers only */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 760px) {
+  .pal.by-peek {
+    width: 100px;
+  }
+  .pal.by-left,
+  .pal.by-right {
+    right: 26px;
+    bottom: 100%;
+    left: auto;
+    z-index: 0;
+    width: 100px;
+    aspect-ratio: 1.36;
+    overflow: hidden;
+  }
+}
+
 @media (max-width: 700px) {
+  .zones svg {
+    display: none;
+  }
   .him {
     margin-bottom: 88px;
   }
@@ -436,10 +889,53 @@ form .go {
   }
 }
 
+/* phones held sideways */
+@media (max-height: 480px) {
+  .deck {
+    top: 50px;
+    bottom: 10px;
+  }
+  .card {
+    padding-block: 10px;
+  }
+  .slide {
+    gap: 5px;
+  }
+  .slide h2 {
+    font-size: 22px;
+  }
+  .slide p {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .badge {
+    padding: 1px 10px;
+  }
+  .tiles div {
+    padding: 4px 6px;
+    line-height: 1.3;
+  }
+  .pal.by-peek {
+    display: none;
+  }
+}
+@media (max-height: 480px) and (max-width: 760px) {
+  .pal {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+  .bars .now::after {
+    transform: none;
+  }
+  /* the cards wait to be moved along, so there is nothing to pause */
+  .pause {
+    display: none;
   }
 }
