@@ -33,6 +33,8 @@ EventBridge --> SQS --> crawler Lambda --> GitHub GraphQL
 | Analysis | DuckDB | Reads Parquet directly, with no cluster to run |
 | Infrastructure | Terraform and GitHub Actions | Repeatable setup and deploys |
 
+The API is reached through a Lambda Function URL, which avoids running API Gateway. Terraform creates the function, table, logs and a budget alert; GitHub Actions runs the tests, and deploys are manual for now.
+
 The browser only talks to Next.js, which forwards requests to the API. This keeps sign-in cookies on one domain.
 
 ## GitHub data
