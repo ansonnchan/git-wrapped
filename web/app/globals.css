@@ -927,6 +927,15 @@ img {
 .head > div {
   flex: 1;
 }
+.head .tools {
+  flex: none;
+  display: flex;
+  margin-right: -12px;
+}
+/* the summary has its own home button */
+.winter:has(.sum) .bar > [href='/'] {
+  display: none;
+}
 .head img {
   width: clamp(56px, 10vh, 92px);
 }
@@ -1114,7 +1123,13 @@ img {
     font-size: 22px;
   }
   .head small {
-    font-size: 13px;
+    font-size: 12px;
+  }
+  .head .tools {
+    margin-right: -10px;
+  }
+  .tools .icon {
+    width: 40px;
   }
   .sum .legal {
     font-size: 12px;

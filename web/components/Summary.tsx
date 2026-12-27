@@ -4,6 +4,7 @@ import type { Recap } from '../lib/api';
 import * as words from '../lib/words';
 import { otherYear } from '../lib/dates';
 import { Graph } from './Graph';
+import { HomeLink } from './HomeLink';
 import { ReplayIcon } from './ReplayIcon';
 
 const GREY = '#8b95a1';
@@ -44,9 +45,12 @@ export function Summary({ recap, onReplay }: { recap: Recap; onReplay: () => voi
               {other && <> · <Link href={`/u/${user.login}/${other}`} prefetch={false}>See {other}</Link></>}
             </small>
           </div>
-          <button className="icon" aria-label="Replay" title="Replay" onClick={onReplay}>
-            <ReplayIcon />
-          </button>
+          <div className="tools">
+            <button className="icon" aria-label="Replay" title="Replay" onClick={onReplay}>
+              <ReplayIcon />
+            </button>
+            <HomeLink />
+          </div>
         </div>
         <div className="grid">
           <div className="hero wide">
