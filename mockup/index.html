@@ -244,9 +244,11 @@ const slides=[
  [4.5,'happy','right',()=>`${title('Days you showed up')}${word(R.active_days+' days')}<p>Out of ${R.days.length} so far.</p>${graph(['#ffffff17','#4f6f86','#8aa8a6','#d3c48e','#ffc67d'])}<p>${R.longest_streak} of them were in a row. Weekends included.</p>`],
  [4.5,'puzzled','left',()=>`${title('Your biggest day')}${word(day(R.busiest_days.dates[0]))}<p>${R.busiest_days.count} contributions in one day</p><hr>${title('Your usual busiest day')}<h2>${R.top_weekday.name}</h2><p>Weekends are for resting, allegedly.</p>`],
  [4,'happy','peek',()=>`${title('Your best month')}${word(R.top_month.name)}<div class="months" role="img" aria-label="Average contributions a day by month">${months.map(([m,v],i)=>{const best=m===R.top_month.name;return `<div class="${best?'best':''}">${best?v:''}<i style="height:${v/R.top_month.average*76}%;animation-delay:${.3+i*.04}s"></i>${m[0]}</div>`}).join('')}</div><p>${R.top_month.average} contributions a day, on average</p>`],
- [3.5,'deadpan','right',()=>`${title('Your favourite repo')}${word(repo)}<p>${R.top_repo.commits} commits, out of ${T.repos_with_commits} repos.<br>The others noticed.</p>`],
+ [4.5,'deadpan','right',()=>`<h2>You\u2019ve done work in ${T.repos_with_commits} repositories.</h2><hr>${title('Your favourite repository is')}${word(repo)}<p>${R.top_repo.commits} commits. The others noticed.</p>`],
  [4,'main','peek',()=>`${title('What you wrote most')}${word(R.languages[0].name)}<div class="langs">${R.languages.map((l,i)=>`<div><i style="width:${l.percent/R.languages[0].percent*100}%;background:color-mix(in srgb,${l.color} 62%,#1b2a3d);animation-delay:${.3+i*.08}s"></i><span>${logo(l.name)}${l.name}</span><span>${l.percent}%</span></div>`).join('')}</div>`],
  [5,'puzzled','right',()=>`${title('Put another way')}<h2 class="say">${R.comparisons[quip].text}</h2><p>${R.comparisons[quip].note}</p>`],
+ // placeholder until phase 1B, when code picks the personality and the AI writes the line
+ [5,'happy','left',()=>`${title('Your coding personality')}${word('Streak Goblin')}<p>${R.longest_streak} days straight, weekends included. Blink twice if you need a day off.</p>`],
 ];
 
 let at=0,paused=false;
