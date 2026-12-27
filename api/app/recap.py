@@ -11,11 +11,16 @@ ONE_DAY = timedelta(days=1)
 
 @dataclass(frozen=True)
 class Period:
+    month: int | None  # none for a whole year
     start: date
     end: date  # last day included, never later than today
     finished: bool
     previous_start: date
     previous_end: date
+
+    @property
+    def name(self) -> str:
+        return f"{self.start:%Y-%m}" if self.month else f"{self.start:%Y}"
 
 
 def get_period(year: int, month: int | None, today: date) -> Period:
@@ -33,11 +38,11 @@ def get_period(year: int, month: int | None, today: date) -> Period:
     previous_start = previous_last_day.replace(day=1) if month else date(year - 1, 1, 1)
 
     if last_day < today:
-        return Period(start, last_day, True, previous_start, previous_last_day)
+        return Period(month, start, last_day, True, previous_start, previous_last_day)
 
     # compare the same number of days, unless the previous period is shorter
     previous_end = min(previous_start + (today - start), previous_last_day)
-    return Period(start, today, False, previous_start, previous_end)
+    return Period(month, start, today, False, previous_start, previous_end)
 
 
 def daily_counts(collection: dict[str, Any]) -> dict[date, int]:
