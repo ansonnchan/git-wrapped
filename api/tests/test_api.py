@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import cache, limits
-from app.main import app, get_today
+from app.main import app, get_today, handler
 from local import TABLE
 from tests.test_recap import make_collection, make_days
 
@@ -296,3 +296,19 @@ def test_log_line_has_no_username(fake_github: FakeGitHub, capsys: pytest.Captur
     assert first["route"] == "/users/{username}/recap"
     assert (first["cache_miss"], first["github_calls"]) == (2, 2)
     assert (second["cache_hit"], "github_calls" in second) == (2, False)
+
+
+def test_lambda_function_url(fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("API_SECRET", "right")
+    fake_github.reply = recap_reply
+    event = {
+        "version": "2.0",
+        "rawPath": "/users/someone/recap",
+        "rawQueryString": "year=2026&month=12",
+        "headers": {"x-api-secret": "right", "host": "example.lambda-url.us-east-1.on.aws"},
+        "requestContext": {"http": {"method": "GET", "path": "/users/someone/recap", "sourceIp": "203.0.113.7"}},
+        "isBase64Encoded": False,
+    }
+    response = handler(event, None)
+    assert response["statusCode"] == 200
+    assert json.loads(response["body"])["start"] == "2026-12-01"
