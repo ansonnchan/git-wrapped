@@ -178,3 +178,29 @@ rgb = mix(np.broadcast_to(col('14222c'), (H, W, 3)).copy(), col('93a9bc'), np.cl
 front = Image.fromarray((np.dstack([rgb, np.clip(d * 1.6, 0, 1)]).clip(0, 1) * 255).astype(np.uint8), 'RGBA')
 for name, box in (('left', (0, 0, 400, H)), ('right', (W - 400, 0, W, H))):
     front.crop(box).resize((200, H // 2), Image.LANCZOS).save(name + '.webp', quality=70)
+
+# --- slim pines for the best month card, and one with its lights on
+W, H = 640, 1240   # spruce and layer paint on this size
+def pine(seed, name, lights=False):
+    global rng
+    rng = np.random.default_rng(seed)
+    d, s = layer([(W / 2, H - 40, H - 130, 0)], .9)
+    d, s = np.clip(d * 1.25, 0, 1), np.clip(s, 0, 1)
+    down = np.linspace(1.12, .8, H)[:, None, None]
+    rgb = mix(np.broadcast_to(col('3f6a5c' if lights else '557585'), (H, W, 3)) * down, col('d3deea'), s * .8)
+    a = np.maximum(d, s * .9)
+    if lights:
+        y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+        glow = np.zeros((H, W), np.float32)
+        for i, t in enumerate(np.linspace(.12, .95, 22)):   # wind down the tree
+            cx, cy = W / 2 + np.sin(i * 2.4) * t ** .8 * .15 * H, 90 + t * (H - 160)
+            glow = np.maximum(glow, np.exp(-(((x - cx) / 24) ** 2 + ((y - cy) / 18) ** 2) ** 1.5))
+        star = Image.new('L', (W, H))
+        tips = [(W / 2 + np.sin(k * np.pi / 5) * r * 1.3, 80 - np.cos(k * np.pi / 5) * r) for k, r in enumerate([74, 32] * 5)]
+        ImageDraw.Draw(star).polygon(tips, fill=255); star = gaussian_filter(np.asarray(star, np.float32) / 255, 1.5)
+        halo = np.clip(gaussian_filter(glow, 16) * .9 + gaussian_filter(star, 26) * 1.1, 0, .6)
+        rgb, a = mix(rgb, col('ffbe6b'), halo), np.maximum(a, halo)
+        rgb, a = mix(rgb, col('ffe2a6'), np.maximum(glow, star)), np.maximum(a, np.maximum(glow, star))
+    out = Image.fromarray((np.dstack([rgb, a]).clip(0, 1) * 255).astype(np.uint8), 'RGBA')
+    out.resize((200, 520), Image.LANCZOS).save(name + '.webp', quality=84)   # squeezed, so twelve fit in a row
+pine(3, 'pine'); pine(8, 'pine-tall'); pine(8, 'pine-lit', True)
