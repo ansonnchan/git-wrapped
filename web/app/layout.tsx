@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Instrument_Sans, Young_Serif } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { Clearing } from '../components/Clearing';
 import './globals.css';
 
 const sans = Instrument_Sans({ subsets: ['latin'], variable: '--sans' });
@@ -23,7 +24,9 @@ export const viewport: Viewport = { themeColor: '#22334a', colorScheme: 'dark' }
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${sans.variable} ${serif.variable}`}>
-      <body>{children}</body>
+      <body>
+        <Clearing>{children}</Clearing>
+      </body>
     </html>
   );
 }

@@ -1,7 +1,9 @@
 :root {
+  color-scheme: dark;
   --cream: #f8ecd8;
   --amber: #ffc67d;
   --night: #22334a;
+  --title: var(--serif), Georgia, serif;
 }
 
 * {
@@ -16,12 +18,343 @@ body {
 
 body {
   margin: 0;
+  overflow: hidden;
   background: var(--night);
   color: var(--cream);
   font: 500 17px/1.5 var(--sans), system-ui, sans-serif;
 }
 
-h1 {
+h1,
+h2 {
   margin: 0;
-  font: 400 46px/1 var(--serif), Georgia, serif;
+  font-family: var(--title);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  font-variant-numeric: lining-nums;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+img {
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* the one button style: just words */
+.go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 400 17px var(--title);
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: underline 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 7px;
+  transition: text-decoration-color 0.2s;
+}
+form .go {
+  text-decoration-color: transparent;
+}
+.go:hover {
+  text-decoration-color: currentColor;
+}
+
+/* the snowy clearing behind every page */
+.winter {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #3b4f64;
+}
+.winter > img,
+.winter > canvas {
+  position: absolute;
+  pointer-events: none;
+}
+.winter > canvas {
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+.plate {
+  --w: max(104vw, 166.4vh);
+  --x: 0.5;
+  --y: 0.78;
+  position: absolute;
+  left: calc((100vw - var(--w)) * var(--x));
+  top: calc((100vh - var(--w) / 1.6) * var(--y));
+  width: var(--w);
+  aspect-ratio: 8/5;
+  pointer-events: none;
+}
+.plate img {
+  width: 100%;
+}
+.lamp {
+  position: absolute;
+  left: 60%;
+  top: 56%;
+  width: 22%;
+  aspect-ratio: 1.7;
+  background: radial-gradient(closest-side, #ffb04a70, #ff9a3c26 45%, transparent);
+  mix-blend-mode: screen;
+  animation: flicker 5.5s ease-in-out infinite;
+}
+.smoke i {
+  position: absolute;
+  left: 72.4%;
+  top: 55.6%;
+  width: 1.5%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #f1f3f5d9, #e2e8ee70 50%, transparent);
+  opacity: 0;
+  animation: smoke 11s linear infinite;
+}
+.winter .side {
+  top: -2%;
+  width: auto;
+  max-width: none;
+  height: 106%;
+}
+.winter .left {
+  left: -28px;
+}
+.winter .right {
+  right: -28px;
+}
+.veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(46% 42% at 50% 24%, #121d2ba6, transparent),
+    linear-gradient(transparent 80%, #1a2838b8);
+}
+.grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.045;
+  mix-blend-mode: overlay;
+}
+@keyframes flicker {
+  0%, 100% { opacity: 0.55; }
+  13% { opacity: 0.8; }
+  21% { opacity: 0.6; }
+  38% { opacity: 0.95; }
+  47% { opacity: 0.7; }
+  63% { opacity: 0.88; }
+  72% { opacity: 0.62; }
+  86% { opacity: 0.9; }
+}
+@keyframes smoke {
+  0% { opacity: 0; transform: translate(0, 30%) scale(0.7); }
+  12% { opacity: 0.9; }
+  60% { opacity: 0.45; }
+  100% { opacity: 0; transform: translate(330%, -620%) scale(5.5); }
+}
+
+/* a few words over the mascot: home, loading, empty and error pages */
+.hello {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(28px, 10vh, 110px) 20px 0;
+  text-align: center;
+}
+.hello :is(h1, p, form, small) {
+  position: relative;
+  z-index: 2;
+}
+.hello :is(h1, p, form) {
+  animation: rise 0.45s ease-out backwards;
+}
+.hello h1 {
+  font-size: clamp(46px, 6.2vw, 76px);
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+.hello p {
+  margin: 16px 0 clamp(20px, 4vh, 34px);
+  font-size: clamp(16px, 1.4vw, 18px);
+}
+.hello small {
+  position: absolute;
+  bottom: 14px;
+  padding: 0 16px;
+  color: #fbf3e8;
+  font-size: 14px;
+  text-wrap: balance;
+}
+.hello form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 430px;
+  border-bottom: 1.5px solid #f8ecd88c;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.hello form:focus-within {
+  border-color: var(--amber);
+  box-shadow: 0 14px 22px -14px #ffb35a;
+}
+.hello label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  font: 400 clamp(20px, 2vw, 24px)/1 var(--title);
+}
+.hello label span {
+  color: var(--amber);
+}
+.hello input {
+  flex: 1;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 0 0 3px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  caret-color: var(--amber);
+}
+.hello input::placeholder {
+  color: var(--cream);
+  opacity: 0.78;
+}
+@keyframes rise {
+  from { opacity: 0; }
+}
+
+.him {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  margin-top: auto;
+  margin-bottom: clamp(40px, 8.5vh, 84px);
+}
+/* evening light on him, and a shadow behind */
+.him img {
+  width: auto;
+  height: clamp(110px, 33vh, 310px);
+  filter: brightness(0.93) saturate(0.88);
+  animation: breathe 3.6s ease-in-out infinite alternate;
+}
+.him i {
+  position: absolute;
+  bottom: -7px;
+  z-index: -1;
+  width: 100%;
+  height: 12%;
+  border-radius: 50%;
+  background: #2c4056;
+  opacity: 0.62;
+  filter: blur(9px);
+  animation: shade 3.6s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to { transform: translateY(-8px); }
+}
+@keyframes shade {
+  to { transform: scaleX(0.92); opacity: 0.46; }
+}
+
+/* the snowman and tractor. lib/snowman.ts moves the pieces */
+.show {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.show > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.show img {
+  width: 100%;
+}
+.ball img {
+  height: 100%;
+}
+.ball::after {
+  content: '';
+  position: absolute;
+  inset: 1.5%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 62% 24%, #ffe9d24d, transparent 38%, #4c657ea6 82%, #33495fd9);
+}
+.under {
+  border-radius: 50%;
+  background: #2c4056;
+  filter: blur(7px);
+}
+.puff {
+  border-radius: 50%;
+  background: radial-gradient(#f3f7fa, #d8e2eb99 55%, transparent 72%);
+}
+.tractor .wheel {
+  position: absolute;
+}
+.tractor::before {
+  content: '';
+  position: absolute;
+  left: -34%;
+  top: 30%;
+  width: 66%;
+  aspect-ratio: 1.5;
+  background: radial-gradient(closest-side, #ffdf9a80, transparent);
+}
+
+@media (max-width: 700px) {
+  .him {
+    margin-bottom: 88px;
+  }
+  .plate {
+    --x: 0.68;
+    --y: 0.6;
+  }
+  .winter .left {
+    left: -90px;
+  }
+  .winter .right {
+    right: -100px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
