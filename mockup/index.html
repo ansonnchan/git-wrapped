@@ -67,7 +67,7 @@ form .go{text-decoration-color:transparent}
 .hello small{position:absolute;bottom:14px;padding:0 16px;color:#fbf3e8;font-size:14px;font-weight:500;text-wrap:balance}
 @media(max-width:700px){.hello .him{margin-bottom:88px}.plate{--x:.68;--y:.6}.winter .left{left:-90px}.winter .right{right:-100px}}
 
-.hello{animation:rise .45s ease-out backwards}
+.hello :is(h1,p,form,.row){animation:rise .45s ease-out backwards}
 .hello.note h1{font-size:clamp(34px,4.6vw,54px);line-height:1.1}
 .hello.note p{max-width:46ch;margin-bottom:clamp(10px,2vh,18px)}
 @keyframes rise{from{opacity:0}}
@@ -241,9 +241,9 @@ function clearing(far){
 }
 let who='ansonnchan';
 const say=(mood,title,text,extra='',cls='note')=>()=>{clearing(false).innerHTML=`<div class="hello ${cls}"><h1>${title}</h1><p>${text.replace('@who','@'+who)}</p>${extra}<div class="him"><i></i>${img(mood)}</div><small>An independent project, not affiliated with GitHub or Git</small></div>`};
-// while they wait he builds a snowman, and a tractor flattens it (wide screens only)
-const roomy=matchMedia('(min-width:900px) and (min-height:560px)'),LOOP=14.6;
-function snowman(){
+// the snowman stands still on the home page. while they wait a tractor flattens it, then he builds another (wide screens only)
+const roomy=matchMedia('(min-width:900px) and (min-height:560px)'),LOOP=13.9,BUILT=10.25;
+function snowman(still){
   const him=stage.querySelector('.him'),face=him.querySelector('img'),art=k=>`<img src="scene/${k}.webp" alt="">`;
   him.insertAdjacentHTML('beforebegin',`<div class="show" aria-hidden="true">${'<div class="under"></div>'.repeat(3)}<div class="pile">${art('pile')}</div>${`<div class="ball">${art('ball')}</div>`.repeat(3)}<div class="face">${art('face')}</div><div class="tractor">${art('tractor')}${art('wheel')}${art('wheel')}</div><div class="hat">${art('hat')}</div>${'<div class="puff"></div>'.repeat(26)}</div>`);
   const show=him.previousElementSibling,all=s=>[...show.querySelectorAll(s)],[pile,smile,tractor,hat]=['.pile','.face','.tractor','.hat'].map(s=>show.querySelector(s));
@@ -267,9 +267,9 @@ function snowman(){
     him.style.transform=`translateX(${x-home}px)`;
     face.style.transformOrigin='50% 95%';face.style.translate=`0 ${-hop}px`;face.style.rotate=step*3.5+lean+'deg';
 
-    const TW=m*2.15,front=mix(W+m*.3,-TW-m*.4,span(10.3,12.9,t)),hit=mix(10.3,12.9,span(W+m*.3,-TW-m*.4,S+R[0]*.7)),after=t-hit;
+    const TW=m*2.15,front=mix(W+m*.3,-TW-m*.4,span(10.3,12.2,t)),hit=mix(10.3,12.2,span(W+m*.3,-TW-m*.4,S+R[0]*.7)),after=t-hit;
     const mood=after>.45&&t<LOOP-.35?'angry':t>8.8&&after<.45?'happy':'deadpan';
-    if(face.dataset.mood!==mood){face.dataset.mood=mood;face.src=moods[mood]}
+    if(!still&&face.dataset.mood!==mood){face.dataset.mood=mood;face.src=moods[mood]}
 
     const flat=span(0,.16,after),gone=flat>=1;
     balls.forEach((el,i)=>{
@@ -288,12 +288,15 @@ function snowman(){
     if(after>0){const k=span(0,.95,after);put(hat,mix(S,S-m*.02,k),mix(hy,G-m*.21,k*k)-Math.sin(Math.PI*k)*m*.55,hw,hh,{turn:.2-k*6.1,o:clear})}
     put(pile,S-m*.04,G-m*.115,m*1.02,m*.3,{sy:mix(.3,1,span(.05,.3,after)),o:after>.05?clear:0});
 
-    put(tractor,front+TW/2,G-TW*.253+Math.sin(t*38)*m*.004,TW,TW*340/520,{o:t>10.2&&t<13?1:0});
+    put(tractor,front+TW/2,G-TW*.253+Math.sin(t*38)*m*.004,TW,TW*340/520,{o:t>10.3&&t<12.3?1:0});
     [[212,262,86],[404,238,132]].forEach(([wx,wy,d],i)=>{const u=TW/520;wheels[i].style.cssText=`width:${d*u}px;left:${(wx-d/2)*u}px;top:${(wy-d/2)*u}px;rotate:${front/(d/2*u)}rad`});
     puffs.forEach(({el,vx,vy,s})=>{const a=after,k=span(0,1.25,a);put(el,S+vx*m*a,G-m*.35-vy*m*a+m*1.5*a*a,m*s*(1+k),m*s*(1+k),{o:a>0?(1-k)*.95:0})});
   }
-  if(calm.matches)return draw(10.2);
-  const start=performance.now();
+  if(still||calm.matches){
+    const stay=()=>show.isConnected?draw(BUILT):removeEventListener('resize',stay);
+    addEventListener('resize',stay);return stay();
+  }
+  const start=performance.now()-BUILT*1000;
   (function frame(){if(!show.isConnected)return;draw((performance.now()-start)/1000%LOOP);requestAnimationFrame(frame)})();
 }
 const form=go=>`<form><label><span>@</span><input id="user" aria-label="GitHub username" placeholder="github-username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="39"></label><button class="go">${go}</button></form>`;
@@ -366,7 +369,7 @@ function snow(canvas){
 }
 
 const screens={
- home:['Home',say('main','Git Wrapped','A year well spent. Probably.',form('Let\'s see'),'')],
+ home:['Home',()=>{say('main','Git Wrapped','A year well spent. Probably.',form('Let\'s see'),'')();if(roomy.matches)snowman(true)}],
  loading:['Loading',()=>{say('deadpan','Hold on...','Gathering 365 days of code for @who<span class="dots"><i>.</i><i>.</i><i>.</i></span>')();if(roomy.matches)snowman()}],
  recap:['Recap',()=>{at=0;paused=false;story()}],
  summary:['Summary',summary],
@@ -377,16 +380,18 @@ const screens={
  down:['GitHub down',say('angry','GitHub\u2019s taking a s(n)ow day...','we\u2019ve asked very nicely, but you might need to wait a little bit (sorry).',links(['recap','Knock again']))],
 };
 dev.querySelector('nav').innerHTML=Object.entries(screens).map(([k,[t]])=>`<a href="#${k}">${t}</a>`).join('');
-let wait;
+let wait,sent=false;
 function show(){
   clearTimeout(wait);
   const k=location.hash.slice(1) in screens?location.hash.slice(1):'home';
   dev.querySelectorAll('a').forEach(a=>a.getAttribute('href')==='#'+k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   screens[k][1]();
-  if(k==='loading')wait=setTimeout(()=>location.hash='recap',roomy.matches&&!calm.matches?LOOP*1000:3000);
+  // a real wait is short, but from the mockup menu it stays so the whole scene can be seen
+  if(k==='loading'&&sent)wait=setTimeout(()=>location.hash='recap',3000);
+  sent=false;
 }
 addEventListener('hashchange',show);
-stage.addEventListener('submit',e=>{e.preventDefault();const v=stage.querySelector('#user').value.replace(/[^a-z0-9-]/gi,'');if(v)who=v;location.hash='loading'});
+stage.addEventListener('submit',e=>{e.preventDefault();const v=stage.querySelector('#user').value.replace(/[^a-z0-9-]/gi,'');if(v)who=v;sent=true;location.hash='loading'});
 addEventListener('keydown',e=>{
   if(!stage.querySelector('.story'))return;
   if(e.key==='ArrowRight')move(1);else if(e.key==='ArrowLeft')move(-1);
