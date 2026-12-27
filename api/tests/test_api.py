@@ -6,6 +6,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app import cache
 from app.main import app, get_today
 from tests.test_recap import make_collection, make_days
 
@@ -186,3 +187,14 @@ def test_failures_are_not_cached(fake_github: FakeGitHub) -> None:
     assert client.get("/users/someone/recap").status_code == 502
     fake_github.reply = recap_reply
     assert client.get("/users/someone/recap").status_code == 200
+
+
+def test_slow_fetch_elsewhere_asks_to_try_again(
+    fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cache, "WAIT_SECONDS", 0)
+    cache.take_lock(f"{cache.VERSION}#user#someone")
+    response = client.get("/users/someone/recap")
+    assert response.status_code == 503
+    assert response.headers["Retry-After"] == "5"
+    assert fake_github.sent == []

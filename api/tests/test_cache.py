@@ -1,9 +1,12 @@
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from threading import Barrier
 
 import pytest
 
-from app.cache import DAY, HOUR, get_or_fetch, lifetime
+from app import cache
+from app.cache import DAY, HOUR, LOCK_SECONDS, StillFetching, get_or_fetch, lifetime, take_lock
 from app.recap import get_period
 
 
@@ -35,3 +38,60 @@ def test_expired_values_are_fetched_again(monkeypatch: pytest.MonkeyPatch) -> No
     assert get_at(0) == "old"
     assert get_at(HOUR - 5) == "old"
     assert get_at(HOUR + 5) == "new"
+
+
+def test_simultaneous_requests_fetch_once() -> None:
+    cache.table()  # boto3 setup is not thread safe
+    fetches = []
+    start = Barrier(20)
+
+    def fetch() -> str:
+        fetches.append(1)
+        time.sleep(0.3)
+        return "recap"
+
+    def request() -> str:
+        start.wait()
+        return get_or_fetch("key", HOUR, fetch)
+
+    with ThreadPoolExecutor(20) as pool:
+        results = [future.result() for future in [pool.submit(request) for _ in range(20)]]
+    assert results == ["recap"] * 20
+    assert len(fetches) == 1
+
+
+def test_only_one_request_gets_the_lock(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = time.time()
+    monkeypatch.setattr(time, "time", lambda: now)
+    assert take_lock("key")
+    assert not take_lock("key")
+    assert take_lock("other key")
+
+    # the request holding it crashed
+    monkeypatch.setattr(time, "time", lambda: now + LOCK_SECONDS)
+    assert take_lock("key")
+
+
+def test_value_saved_just_before_taking_the_lock_is_used(monkeypatch: pytest.MonkeyPatch) -> None:
+    real_take_lock = cache.take_lock
+
+    def someone_finishes_first(key: str) -> bool:
+        cache.save(key, "theirs", HOUR)
+        return real_take_lock(key)
+
+    monkeypatch.setattr(cache, "take_lock", someone_finishes_first)
+    assert get_or_fetch("key", HOUR, lambda: "ours") == "theirs"
+
+
+def test_failed_fetch_frees_the_lock() -> None:
+    with pytest.raises(ZeroDivisionError):
+        get_or_fetch("key", HOUR, lambda: 1 / 0)
+    assert get_or_fetch("key", HOUR, lambda: "worked") == "worked"
+
+
+def test_waiting_gives_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cache, "WAIT_SECONDS", 0)
+    monkeypatch.setattr(cache, "POLL_SECONDS", 0)
+    assert take_lock(f"{cache.VERSION}#key")
+    with pytest.raises(StillFetching):
+        get_or_fetch("key", HOUR, lambda: "never")

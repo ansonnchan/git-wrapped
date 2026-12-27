@@ -43,6 +43,11 @@ def github_failed(request: Request, error: github.GitHubError) -> JSONResponse:
     return JSONResponse({"detail": "could not get data from GitHub"}, 502)
 
 
+@app.exception_handler(cache.StillFetching)
+def still_fetching(request: Request, error: cache.StillFetching) -> JSONResponse:
+    return JSONResponse({"detail": "still getting this recap, try again soon"}, 503, {"Retry-After": "5"})
+
+
 def get_user(username: str) -> dict[str, Any]:
     return cache.get_or_fetch(f"user#{username.lower()}", cache.DAY, lambda: github.fetch_user(username))
 
