@@ -59,7 +59,7 @@ form .go{text-decoration-color:transparent}
 @media(max-width:700px){.hello .him{margin-bottom:88px}.plate{--x:.68;--y:.6}.winter .left{left:-90px}.winter .right{right:-100px}}
 
 .hello{animation:rise .45s ease-out backwards}
-.hello.note h1{font-size:clamp(34px,4.6vw,54px);line-height:1.1;max-width:17ch}
+.hello.note h1{font-size:clamp(34px,4.6vw,54px);line-height:1.1}
 .hello.note p{max-width:46ch;margin-bottom:clamp(10px,2vh,18px)}
 @keyframes rise{from{opacity:0}}
 .dots i{font-style:normal;animation:dot 1.8s infinite}
@@ -303,14 +303,14 @@ function snow(canvas){
 
 const screens={
  home:['Home',say('main','Git Wrapped','A year well spent. Probably.',form('Let\'s see'),'')],
- loading:['Loading',say('deadpan','Hold on.','Gathering 365 days of code for @who<span class="dots"><i>.</i><i>.</i><i>.</i></span>')],
+ loading:['Loading',say('deadpan','Hold on...','Gathering 365 days of code for @who<span class="dots"><i>.</i><i>.</i><i>.</i></span>')],
  recap:['Recap',()=>{at=0;paused=false;story()}],
  summary:['Summary',summary],
- empty:['Empty year',say('deadpan','Your GitHub was feeling a little shy','no public contributions found for 2024. touching grass, or private repos? (knowing you, it\u2019s probably the latter)',links(['recap','Peek at 2025'],['summary','Another year']))],
+ empty:['Empty year',say('deadpan','Your GitHub was feeling a little shy','no public contributions found for 2024.<br>touching grass or private repos?',links(['recap','Peek at 2025'],['summary','Another year']))],
  unknown:['Unknown user',say('puzzled','Who?','couldn\u2019t find @who anywhere.',form('Look again'))],
  limit:['Too many lookups',say('angry','Slow down there...','i\u2019m one guy in a snowstorm. give it a minute.',links(['recap','Okay, retry']))],
  busy:['Busy',say('deadpan','You\u2019re in the queue...','don\u2019t worry, it\u2019s BFS. you\u2019ll get visited eventually.',links(['recap','Am I next?']))],
- down:['GitHub down',say('angry','GitHub\u2019s taking a s(n)ow day...','we\u2019ve asked very nicely, but might need to wait.',links(['recap','Knock again']))],
+ down:['GitHub down',say('angry','GitHub\u2019s taking a s(n)ow day...','we\u2019ve asked very nicely, but you might need to wait a little bit (sorry).',links(['recap','Knock again']))],
 };
 dev.querySelector('nav').innerHTML=Object.entries(screens).map(([k,[t]])=>`<a href="#${k}">${t}</a>`).join('');
 let wait;
