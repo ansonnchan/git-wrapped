@@ -39,12 +39,13 @@ export type Result =
   | { ok: true; recap: Recap }
   | { ok: false; problem: Problem; retryAfter: number | null };
 
-const PROBLEMS: Record<number, Problem> = {
+const PROBLEMS: Record<number, Problem | undefined> = {
   400: 'bad-year',
   404: 'unknown',
   422: 'unknown',
   429: 'limit',
   502: 'down',
+  503: 'busy',
 };
 
 const failed = (problem: Problem, retryAfter: number | null = null): Result => ({ ok: false, problem, retryAfter });
@@ -71,9 +72,9 @@ export async function getRecap(username: string, year: string | null, visitor: s
     });
     if (response.ok) return { ok: true, recap: (await response.json()) as Recap };
 
-    const problem = PROBLEMS[response.status] ?? 'busy';
-    if (problem === 'busy') console.error(`recap failed: api returned ${response.status}`);
-    return failed(problem, Number(response.headers.get('retry-after')) || null);
+    const problem = PROBLEMS[response.status];
+    if (!problem) console.error(`recap failed: api returned ${response.status}`);
+    return failed(problem ?? 'busy', Number(response.headers.get('retry-after')) || null);
   } catch (error) {
     console.error(`recap failed: ${error instanceof Error ? error.name : 'unknown error'}`);
     return failed('busy');
