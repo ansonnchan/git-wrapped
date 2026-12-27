@@ -75,54 +75,67 @@ form .go{text-decoration-color:transparent}
 .dots i:nth-child(2){animation-delay:.3s}.dots i:nth-child(3){animation-delay:.6s}
 @keyframes dot{0%,15%{opacity:0}35%,85%{opacity:1}100%{opacity:0}}
 
-/* slides: plain colours taken from the scene */
-.story{position:absolute;inset:0;display:flex;flex-direction:column}
-.story header{position:relative;z-index:3;padding:14px max(18px,3vw) 0}
-.bars{display:flex;gap:5px}
-.bars i{flex:1;height:2px;background:color-mix(in srgb,currentColor 25%,transparent)}
-.bars i::after{content:"";display:block;height:100%;background:currentColor;transform:scaleX(0);transform-origin:left}
-.bars .done::after{transform:none}
-.bars .now::after{animation:fill var(--d) linear forwards}
-.paused .now::after{animation-play-state:paused}
-@keyframes fill{to{transform:none}}
-.top{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:15px}
+/* story: one phone-shaped card over the clearing, with the mascot around its edges */
+.story{position:absolute;inset:0;z-index:2;overflow:hidden}
+.top{position:relative;z-index:3;display:flex;align-items:center;gap:6px;padding:8px max(18px,3vw);font-size:15px}
 .top span{flex:1}
 .top button{min-height:44px;padding:0 8px;border:0;background:none;cursor:pointer}
 .top svg{width:15px;height:15px;display:block;fill:currentColor}
-.zones button{position:absolute;top:0;bottom:0;border:0;background:none;cursor:pointer;z-index:1;outline-offset:-8px;opacity:.45;padding:0 22px;transition:opacity .2s}
+.zones button{position:absolute;top:0;bottom:0;border:0;background:none;cursor:pointer;z-index:1;outline-offset:-8px;opacity:.6;padding:0 22px;transition:opacity .2s}
 .zones button:hover{opacity:1}
 .zones svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block}
 .zones .prev{left:0;width:32%}.zones .next{right:0;width:68%}
 .zones .next svg{margin-left:auto}
 @media(max-width:700px){.zones svg{display:none}}
-.slide{flex:1;display:grid;align-content:center;justify-items:center;gap:clamp(14px,3vh,30px);padding:8px max(22px,9vw) 48px;text-align:center;position:relative;z-index:2;pointer-events:none}
-.slide .go{pointer-events:auto}
-.slide>*{animation:up .8s cubic-bezier(.2,.7,.2,1) backwards}
-.slide>:nth-child(2){animation-delay:.2s}.slide>:nth-child(3){animation-delay:.45s}.slide>:nth-child(n+4){animation-delay:.7s}
-@keyframes up{from{opacity:0;transform:translateY(16px)}}
-.slide h2{font-size:clamp(28px,4.2vw,46px);max-width:20ch}
-.slide p{font-size:clamp(17px,1.7vw,20px);max-width:38ch;opacity:.92}
-.big{font-size:clamp(84px,17vw,200px);line-height:1;letter-spacing:-.03em}
-.big.word{font-size:clamp(48px,10.5vw,132px)}
-.slide .title{font-size:clamp(16px,1.5vw,18px);opacity:.8}
-.slide img{width:clamp(150px,32vh,290px)}
-.nums{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:clamp(18px,4vh,40px) clamp(24px,7vw,96px)}
-.num{font-size:clamp(40px,6.4vw,74px);display:block}
-.graph{display:flex;flex-wrap:wrap;gap:14px 0;justify-content:center;width:min(1040px,100%)}
-.graph svg{flex:1 1 330px;max-width:520px;display:block}
-.graph text{font:500 8.5px 'Instrument Sans',sans-serif;fill:currentColor}
+.deck{position:absolute;z-index:2;top:clamp(104px,16.5vh,150px);bottom:clamp(26px,6vh,60px);left:50%;width:min(400px,100vw - 28px);transform:translateX(-50%);pointer-events:none}
+.card{position:absolute;inset:0;z-index:1;container-type:inline-size;display:flex;flex-direction:column;padding:14px 16px;border-radius:20px;border:1px solid #f8ecd838;background:#1a293dd6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 18px 44px -14px #0c1624b3}
+.bars{display:flex;gap:5px}
+.bars i{flex:1;height:3px;border-radius:2px;overflow:hidden;background:#f8ecd840}
+.bars i::after{content:"";display:block;height:100%;background:currentColor;transform:scaleX(0);transform-origin:left}
+.bars .done::after{transform:none}
+.bars .now::after{animation:fill var(--d) linear forwards}
+.paused .now::after{animation-play-state:paused}
+@keyframes fill{to{transform:none}}
+.slide{flex:1;display:grid;align-content:center;justify-items:center;gap:clamp(8px,2.1vh,18px);text-align:center}
+.slide>*{animation:up .5s cubic-bezier(.2,.7,.2,1) backwards}
+.slide>:nth-child(2){animation-delay:.1s}.slide>:nth-child(3){animation-delay:.25s}.slide>:nth-child(n+4){animation-delay:.4s}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+.slide h2{font-size:30px}
+.slide p{font-size:16px;text-wrap:balance;max-width:32ch;opacity:.92}
+.slide .title{font-size:15px;opacity:.8}
+.big{font-size:min(27cqw,16vh);line-height:1;letter-spacing:-.03em}
+/* long names shrink to stay on one line */
+.big.word{font-size:clamp(24px,150cqw/var(--len),min(19cqw,12vh));letter-spacing:-.015em}
+.slide hr{width:44px;height:1px;border:0;margin:clamp(2px,1vh,10px) 0;background:#f8ecd84d}
+.badge{padding:5px 12px;border-radius:9px;border:1px solid #ffc67d66;background:#ffc67d24;color:var(--amber);font-size:15px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.tiles div{display:grid;align-content:center;padding:clamp(8px,2.6vh,26px) 6px;border:1px solid #f8ecd82b;border-radius:14px;background:#f8ecd80d;font-size:15px}
+.num{font-size:min(13cqw,7.5vh);display:block}
+.graph{display:flex;flex-wrap:wrap;gap:10px 0;justify-content:center;width:100%}
+.graph svg{flex:1 1 280px;max-width:min(520px,50vh);display:block}
+.graph text{font:500 10px 'Instrument Sans',sans-serif;fill:currentColor}
 .graph g{animation:show .5s backwards}
 @keyframes show{from{opacity:0}}
-.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(5px,1.2vw,16px);width:min(720px,100%);height:min(38vh,330px);font-size:clamp(12px,1.2vw,14px)}
-.months div{display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
-.months i{display:block;border-radius:3px 3px 0 0;background:#7f97ad;min-height:2px;transform-origin:bottom;animation:grow .9s cubic-bezier(.2,.7,.2,1) backwards}
-.months .best i{background:#7d2b33}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;width:100%;height:min(27vh,210px);font-size:13px}
+.months div{display:flex;flex-direction:column;justify-content:flex-end;gap:5px}
+.months i{display:block;border-radius:4px 4px 0 0;background:#6f8ba3;min-height:3px;transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.7,.2,1) backwards}
+.months .best{color:var(--amber)}.months .best i{background:var(--amber)}
 @keyframes grow{from{transform:scaleY(0)}}
-.langs{display:grid;gap:clamp(12px,2.2vh,20px);width:min(600px,100%);text-align:left}
-.langs div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
-.langs i{grid-column:1/-1;height:4px;border-radius:2px;background:currentColor;transform-origin:left;animation:wide .9s cubic-bezier(.2,.7,.2,1) backwards}
+.langs{display:grid;gap:clamp(5px,1.1vh,9px);width:100%;font-size:15px}
+.langs div{position:relative;display:flex;justify-content:space-between;align-items:center;height:clamp(28px,5.2vh,40px);padding:0 14px;border-radius:99px;overflow:hidden;background:#f8ecd814}
+.langs span{position:relative}
+.langs i{position:absolute;inset:0 auto 0 0;border-radius:99px;transform-origin:left;animation:wide .7s cubic-bezier(.2,.7,.2,1) backwards}
 @keyframes wide{from{transform:scaleX(0)}}
-.slide .say{min-height:3.3em;display:grid;align-items:center;max-width:24ch}
+/* peeking over the top edge, or standing by a bottom corner when there is room beside the card */
+.pal{position:absolute;filter:brightness(.93) saturate(.88);animation:peek .5s .15s cubic-bezier(.2,.8,.3,1.2) backwards}
+.pal img{width:100%}
+.pal.by-peek{bottom:100%;right:26px;width:clamp(100px,16vh,140px);aspect-ratio:1.36;overflow:hidden}
+.pal.by-peek img{animation:rise-up .5s .15s cubic-bezier(.2,.8,.3,1) backwards}
+@keyframes rise-up{from{transform:translateY(60%)}}
+.pal.by-left,.pal.by-right{z-index:2;bottom:-16px;width:clamp(130px,23vh,200px)}
+.pal.by-left{right:calc(100% - 46px)}.pal.by-right{left:calc(100% - 46px)}
+@keyframes peek{from{opacity:0}}
+@media(max-width:760px){.pal.by-peek{width:100px}.pal.by-left,.pal.by-right{z-index:0;bottom:100%;right:26px;left:auto;width:100px;aspect-ratio:1.36;overflow:hidden}}
 
 /* summary: separate cards, everything on one screen */
 .far .plate img{filter:blur(9px)}
@@ -189,7 +202,6 @@ const link=(to,t)=>`<a class="go" href="#${to}">${t}</a>`;
 const grain=(()=>{const g=document.createElement('canvas');g.width=g.height=160;const c=g.getContext('2d'),d=c.createImageData(160,160);
   for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=Math.random()*255;d.data[i+3]=255}
   c.putImageData(d,0,0);return `<div class="grain" style="background-image:url(${g.toDataURL()})"></div>`})();
-const paint=(b='',f='')=>{stage.style.background=b;stage.style.color=f};
 
 // two half-year graphs: side by side on a wide screen, stacked on a phone
 function graph(levels){
@@ -207,50 +219,45 @@ function graph(levels){
   return `<div class="graph" role="img" aria-label="Contribution graph: ${R.active_days} active days in 2026">${half(0,6)}${half(6,12)}</div>`;
 }
 
-let quip=6;
-const night=['#22334a','#f8ecd8'],pine=['#1f3a38','#f8ecd8'],berry=['#74272f','#f8ecd8'],snowy=['#dde5ec','#22334a'],peach=['#ecc9a8','#33271f'];
 const title=t=>`<p class="title">${t}</p>`;
-// colours, seconds on screen, content
+const word=t=>`<div class="big word" style="--len:${t.length}">${t}</div>`;
+const change=Math.round((T.contributions/P.contributions-1)*100);
+// seconds on screen, mascot's mood and place, content. a moment has no card, just him and a line
+const moment=(mood,text)=>[1.8,mood,'moment',()=>text];
 const slides=[
- [night,4,()=>`${img('main')}<h2>We counted. You're welcome.</h2><p>${R.user.login}, 2026 so far</p>`],
- [berry,5,()=>`${title('Your year in numbers')}<div class="big" data-count="${T.contributions}">${n(T.contributions)}</div><h2>contributions</h2><p>By this day last year, it was ${P.contributions}.</p>`],
- [snowy,6,()=>`${title('What it was made of')}<div class="nums">${[['commits',T.commits],['pull requests',T.pull_requests],['issues',T.issues],['reviews',T.reviews]].map(([k,v])=>`<div><span class="num" data-count="${v}">${n(v)}</span>${k}</div>`).join('')}</div><p>Another ${n(T.private)} were private. We didn't ask.</p>`],
- [pine,7,()=>`${title('Days you showed up')}<h2>${R.active_days} days</h2>${graph(['#ffffff14','#4f7a70','#86ac8b','#d3c48e','#ffc67d'])}<p>Out of ${R.days.length} so far.</p>`],
- [peach,5,()=>`${title('Longest streak')}<div class="big" data-count="${R.longest_streak}">${R.longest_streak}</div><h2>days in a row</h2><p>Weekends included.</p>`],
- [night,5,()=>`${title('Your biggest day')}<h2>${day(R.busiest_days.dates[0])}</h2><div class="big" data-count="${R.busiest_days.count}">${R.busiest_days.count}</div><p>contributions in one day. A Saturday, naturally.</p>`],
- [berry,5,()=>`${title('Your usual busiest day')}<div class="big word">${R.top_weekday.name}</div><p>${R.top_weekday.average} contributions on average. Weekends are for resting, allegedly.</p>`],
- [snowy,7,()=>`${title('Your best month')}<h2>${R.top_month.name}</h2><div class="months" role="img" aria-label="Average contributions a day by month">${months.map(([m,v],i)=>`<div class="${m===R.top_month.name?'best':''}">${v}<i style="height:${v/R.top_month.average*80}%;animation-delay:${.4+i*.06}s"></i>${m[0]}</div>`).join('')}</div><p>Average contributions a day</p>`],
- [peach,6,()=>`${title('What you wrote most')}<h2>${R.languages[0].name}</h2><div class="langs">${R.languages.map((l,i)=>`<div><span>${l.name}</span><span>${l.percent}%</span><i style="width:${l.percent/R.languages[0].percent*100}%;animation-delay:${.4+i*.12}s"></i></div>`).join('')}</div>`],
- [pine,5,()=>`${title('Your favourite repo')}<div class="big word">${repo}</div><p>${R.top_repo.commits} commits, out of ${T.repos_with_commits} repos. The others noticed.</p>`],
- [berry,8,()=>`<h2 class="say" aria-live="polite">${R.comparisons[quip].text}</h2><p>${R.comparisons[quip].note}</p><button class="go" id="another">Another one</button>`],
- [night,5,()=>`${title('How it landed')}<div class="nums" style="--n:3">${[['merged',A.pull_requests.states.merged],['reviews',A.reviews.total],['stars given',A.stars.count]].map(([k,v])=>`<div><span class="num" data-count="${v}">${v}</span>${k}</div>`).join('')}</div><p>${A.pull_requests.states.merged} of your latest ${A.pull_requests.counted} pull requests were merged.</p>`],
- [peach,5,()=>`${img('happy')}<h2>Turns out, the little things add up.</h2>`],
+ moment('main','We counted. You\u2019re welcome.'),
+ [4,'deadpan','left',()=>`${title('Your year in numbers')}<div class="big" data-count="${T.contributions}">${n(T.contributions)}</div><h2>contributions</h2><div class="badge">Up ${n(change)}%</div><p>It was ${P.contributions} by this day last year.<br>Slight escalation.</p>`],
+ [4,'deadpan','peek',()=>`${title('What it was made of')}<div class="tiles">${[['commits',T.commits],['pull requests',T.pull_requests],['issues',T.issues],['reviews',T.reviews]].map(([k,v])=>`<div><span class="num" data-count="${v}">${n(v)}</span>${k}</div>`).join('')}</div><p>Another ${n(T.private)} were private. We didn\u2019t ask.</p>`],
+ [4.5,'happy','right',()=>`${title('Days you showed up')}<h2>${R.active_days} of ${R.days.length} days</h2>${graph(['#ffffff17','#4f6f86','#8aa8a6','#d3c48e','#ffc67d'])}<p>${R.longest_streak} of them in a row. Weekends included.</p>`],
+ [4.5,'puzzled','left',()=>`${title('Your biggest day')}${word(day(R.busiest_days.dates[0]))}<p>${R.busiest_days.count} contributions in one day</p><hr>${title('Your usual busiest day')}<h2>${R.top_weekday.name}</h2><p>Weekends are for resting, allegedly.</p>`],
+ [4,'happy','peek',()=>`${title('Your best month')}${word(R.top_month.name)}<div class="months" role="img" aria-label="Average contributions a day by month">${months.map(([m,v],i)=>{const best=m===R.top_month.name;return `<div class="${best?'best':''}">${best?v:''}<i style="height:${v/R.top_month.average*76}%;animation-delay:${.3+i*.04}s"></i>${m[0]}</div>`}).join('')}</div><p>${R.top_month.average} contributions a day, on average</p>`],
+ [3.5,'deadpan','right',()=>`${title('Your favourite repo')}${word(repo)}<p>${R.top_repo.commits} commits, out of ${T.repos_with_commits} repos.<br>The others noticed.</p>`],
+ [4,'main','peek',()=>`${title('What you wrote most')}${word(R.languages[0].name)}<div class="langs">${R.languages.map((l,i)=>`<div><i style="width:${l.percent/R.languages[0].percent*100}%;background:color-mix(in srgb,${l.color} 62%,#1b2a3d);animation-delay:${.3+i*.08}s"></i><span>${l.name}</span><span>${l.percent}%</span></div>`).join('')}</div>`],
+ moment('happy','Turns out, the little things add up.'),
 ];
+const cards=slides.filter(s=>s[2]!=='moment').length;
 
 let at=0,paused=false;
 const icon={pause:'<svg viewBox="0 0 20 20"><path d="M4 2h4v16H4zM12 2h4v16h-4z"/></svg>',play:'<svg viewBox="0 0 20 20"><path d="M4 2l13 8-13 8z"/></svg>'};
 function story(focus){
-  const [colours,seconds,body]=slides[at];
-  paint(...colours);
-  stage.innerHTML=`${grain}<section class="story ${paused?'paused':''}" style="--d:${seconds}s" aria-label="Slide ${at+1} of ${slides.length}">
-  <header><div class="bars">${slides.map((_,i)=>`<i class="${i<at?'done':i===at?'now':''}"></i>`).join('')}</div>
-  <div class="top"><span>2026 so far</span><button id="pause" aria-label="${paused?'Play':'Pause'}">${paused?icon.play:icon.pause}</button><button id="skip">Skip to summary</button></div></header>
+  const [seconds,mood,place,body]=slides[at],words=clearing(false);
+  words.innerHTML=`<section class="story ${paused?'paused':''}" style="--d:${seconds}s" aria-label="Slide ${at+1} of ${slides.length}">
+  <div class="top"><span>2026 so far</span><button id="pause" aria-label="${paused?'Play':'Pause'}">${paused?icon.play:icon.pause}</button><button id="skip">Skip to summary</button></div>
   <div class="zones"><button class="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><button class="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
-  <div class="slide">${body()}</div></section>`;
-  const on=(s,fn)=>stage.querySelector(s)?.addEventListener('click',fn);
+  ${place==='moment'?`<div class="bars" style="opacity:0"><i class="now"></i></div><div class="hello note"><h1>${body()}</h1><div class="him"><i></i>${img(mood)}</div></div>`
+  :`<div class="deck"><div class="pal by-${place}">${img(mood)}</div><div class="card"><div class="bars">${Array.from({length:cards},(_,i)=>`<i class="${i+1<at?'done':i+1===at?'now':''}"></i>`).join('')}</div><div class="slide">${body()}</div></div></div>`}</section>`;
+  const on=(s,fn)=>words.querySelector(s).addEventListener('click',fn);
   on('.prev',()=>move(-1,'.prev'));on('.next',()=>move(1,'.next'));on('#skip',()=>location.hash='summary');on('#pause',toggle);
-  on('#another',()=>{quip=(quip+1)%R.comparisons.length;stage.querySelector('.say').textContent=R.comparisons[quip].text;stage.querySelector('.say+p').textContent=R.comparisons[quip].note;if(!paused)toggle()});
-  stage.querySelector('.now').addEventListener('animationend',()=>move(1));
-  if(focus)stage.querySelector(focus)?.focus({preventScroll:true});
-  if(!calm.matches)stage.querySelectorAll('[data-count]').forEach(count);
+  words.querySelector('.now').addEventListener('animationend',()=>move(1));
+  if(focus)words.querySelector(focus).focus({preventScroll:true});
+  if(!calm.matches)words.querySelectorAll('[data-count]').forEach(count);
 }
 function toggle(){paused=!paused;stage.querySelector('.story').classList.toggle('paused',paused);const b=stage.querySelector('#pause');b.innerHTML=paused?icon.play:icon.pause;b.setAttribute('aria-label',paused?'Play':'Pause')}
 function move(by,focus){at=Math.max(0,at+by);if(at>=slides.length)location.hash='summary';else story(focus)}
-function count(el){const to=+el.dataset.count,t0=performance.now();const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/1100));el.textContent=n(Math.round(to*(1-(1-k)**3)));if(k<1&&el.isConnected)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function count(el){const to=+el.dataset.count,t0=performance.now();const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/800));el.textContent=n(Math.round(to*(1-(1-k)**3)));if(k<1&&el.isConnected)requestAnimationFrame(step)};requestAnimationFrame(step)}
 
 // the clearing stays put between screens, only the words and the mascot's mood change
 function clearing(far){
-  paint();
   let w=stage.querySelector('.winter');
   if(!w||w.classList.contains('far')!==far){
     stage.innerHTML=`<section class="winter ${far?'far':''}">
