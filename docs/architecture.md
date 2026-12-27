@@ -61,7 +61,8 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 | Username lookup | Lowercase username | GitHub ID, avatar, years to show, expiry |
 | Shared recap | Random share ID | Snapshot the user chose to share |
 | Fetch lock | Same key as the record being fetched | Short expiry |
-| Rate limits and quota | Visitor or global key | Remaining allowance, last refill |
+| Quota pause | One global key | Expiry |
+| Visitor limits | Visitor key | Remaining allowance, last refill |
 | Visitor | Random anonymous ID | First seen date, used to count people |
 | Percentiles | Metric, period, start date | Percentile breakpoints and sample size |
 
@@ -70,7 +71,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 - **Fallback:** show stale data if GitHub fails, and wait 30 seconds before trying that recap again. Expired data is kept for 7 more days for this, and each recap says when it was last updated. Remember unknown usernames for 10 minutes.
 - **While refreshing:** if an expired recap is already being fetched, show the old one instead of making others wait.
 - **Database down:** return an error instead of calling GitHub directly, since the cache and lock are what protect GitHub's limits.
-- **Quota pause:** stop new fetches for everyone when GitHub's allowance runs low or it asks us to slow down. Cached recaps keep working.
+- **Quota pause:** stop new fetches for everyone when GitHub refuses a request or fewer than 100 points are left. Wait as long as GitHub says, or at least a minute. Cached recaps keep working.
 
 ## Privacy and security
 
