@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Recap, Totals } from './api.ts';
+import { changeBadge, changeFrom, createdLine, lastYearJoke, lastYearLine, madeOfLine, streakLine, weekdayLine } from './words.ts';
+
+const none: Totals = {
+  contributions: 0, commits: 0, pull_requests: 0, issues: 0, reviews: 0, private: 0, repos_with_commits: 0, repos_created: 0,
+};
+type Changes = Partial<Omit<Recap, 'totals' | 'previous_totals'>> & { totals?: Partial<Totals>; previous_totals?: Partial<Totals> };
+const recap = ({ totals, previous_totals, ...rest }: Changes): Recap => ({
+  user: { login: 'octocat', avatar: '', years: [2026] },
+  start: '2026-01-01', end: '2026-12-27', finished: false,
+  empty_repos_created: 0, longest_streak: 0, busiest_days: null, active_days: 0, top_weekday: null, top_month: null,
+  month_averages: {}, top_repo: null, languages: [], comparisons: [], days: [], updated_at: '', nearest_active_year: null,
+  ...rest,
+  totals: { ...none, ...totals },
+  previous_totals: { ...none, ...previous_totals },
+});
+
+test('percentage change, with nothing to divide by and huge jumps', () => {
+  assert.equal(changeBadge(50, 0), null);
+  assert.equal(changeBadge(40, 40), null);
+  assert.equal(changeBadge(1000, 999), null); // rounds to 0%
+  assert.equal(changeBadge(138, 100), 'Up 38%');
+  assert.equal(changeBadge(1, 100), 'Down 99%');
+  assert.equal(changeBadge(2019, 44), 'Up 4.5k%');
+});
+
+test('change of the smaller numbers', () => {
+  assert.equal(changeFrom(12, 0, 2025), 'up from 0');
+  assert.equal(changeFrom(3, 1200, 2025), 'down from 1,200');
+  assert.equal(changeFrom(5, 5, 2025), 'same as 2025');
+  assert.equal(changeFrom(0, 0, 2025), '');
+});
+
+test('last year only counts the same days while a year is unfinished', () => {
+  const totals = { contributions: 90 };
+  assert.equal(lastYearLine(recap({ totals, previous_totals: { contributions: 44 } })), 'It was 44 by this day last year.');
+  assert.equal(lastYearLine(recap({ totals, previous_totals: { contributions: 44 }, finished: true })), 'It was 44 the year before.');
+  assert.equal(lastYearLine(recap({ totals })), 'No public contributions by this day last year.');
+});
+
+test('jokes only show when they are true', () => {
+  assert.equal(lastYearJoke(recap({ totals: { contributions: 30 }, previous_totals: { contributions: 10 } })), 'Slight escalation.');
+  assert.equal(lastYearJoke(recap({ totals: { contributions: 29 }, previous_totals: { contributions: 10 } })), null);
+  assert.equal(lastYearJoke(recap({ totals: { contributions: 30 } })), null);
+  assert.equal(streakLine(recap({ longest_streak: 7 })), '7 of them were in a row. Weekends included.');
+  assert.equal(streakLine(recap({ longest_streak: 6 })), '6 of them were in a row.');
+  assert.equal(streakLine(recap({ longest_streak: 1 })), 'Never two in a row.');
+  assert.equal(weekdayLine({ name: 'Sunday', average: 2 }), 'Weekends are for resting, allegedly.');
+  assert.equal(weekdayLine({ name: 'Monday', average: 2.5 }), '2.5 contributions a day, on average');
+  assert.equal(madeOfLine(recap({ totals: { contributions: 9, commits: 9 } })), 'Mostly commits.');
+  assert.equal(madeOfLine(recap({ totals: { contributions: 9, commits: 4 } })), null);
+  assert.equal(madeOfLine(recap({ totals: { contributions: 9, private: 1 } })), 'Another 1 was private. We didn’t ask.');
+});
+
+test('repos created and still empty', () => {
+  const line = (created: number, empty: number, finished = false) =>
+    createdLine(recap({ totals: { repos_created: created }, empty_repos_created: empty, finished }));
+  assert.equal(line(0, 0), null);
+  assert.equal(line(15, 0), 'You started 15 this year. None are still empty.');
+  assert.equal(line(15, 1), 'You started 15 this year. 1 is still empty.');
+  assert.equal(line(1, 1), 'You started 1 this year. It’s still empty.');
+  assert.equal(line(4, 2, true), 'You started 4 in 2026. 2 are still empty.');
+  assert.equal(line(140, 9), 'You started 140 this year. At least 9 are still empty.');
+  assert.equal(line(140, 0), 'You started 140 this year.');
+});
