@@ -11,7 +11,7 @@ const recap = ({ totals, previous_totals, ...rest }: Changes): Recap => ({
   user: { login: 'octocat', avatar: '', years: [2026] },
   start: '2026-01-01', end: '2026-12-27', finished: false,
   empty_repos_created: 0, longest_streak: 0, busiest_days: null, active_days: 0, top_weekday: null, top_month: null,
-  month_averages: {}, top_repo: null, languages: [], comparisons: [], days: [], updated_at: '', nearest_active_year: null,
+  month_averages: {}, top_repo: null, languages: [], comparisons: [], days: [], updated_at: '',
   ...rest,
   totals: { ...none, ...totals },
   previous_totals: { ...none, ...previous_totals },
@@ -49,9 +49,17 @@ test('jokes only show when they are true', () => {
   assert.equal(streakLine(recap({ longest_streak: 1 })), 'Never two in a row.');
   assert.equal(weekdayLine({ name: 'Sunday', average: 2 }), 'Weekends are for resting, allegedly.');
   assert.equal(weekdayLine({ name: 'Monday', average: 2.5 }), '2.5 contributions a day, on average');
-  assert.equal(madeOfLine(recap({ totals: { contributions: 9, commits: 9 } })), 'Mostly commits.');
-  assert.equal(madeOfLine(recap({ totals: { contributions: 9, commits: 4 } })), null);
-  assert.equal(madeOfLine(recap({ totals: { contributions: 9, private: 1 } })), 'Another 1 was private. We didn’t ask.');
+});
+
+test('the last line accounts for what the four tiles leave out', () => {
+  const line = (totals: Partial<Totals>) => madeOfLine(recap({ totals }));
+  const real = { contributions: 2022, commits: 902, pull_requests: 106, issues: 11, reviews: 9, private: 978, repos_created: 15 };
+  assert.equal(line(real), 'The other 994 were mostly private. We didn’t ask.');
+  assert.equal(line({ contributions: 10, commits: 9, private: 1 }), 'The other one was private. We didn’t ask.');
+  assert.equal(line({ contributions: 10, commits: 7, repos_created: 3 }), 'The other 3 were new repositories.');
+  assert.equal(line({ contributions: 10, commits: 6, private: 2, repos_created: 2 }), 'The other 4 were a bit of everything else.');
+  assert.equal(line({ contributions: 9, commits: 9 }), 'Mostly commits.');
+  assert.equal(line({ contributions: 9, commits: 4, pull_requests: 5 }), null);
 });
 
 test('repos created and still empty', () => {

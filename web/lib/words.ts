@@ -36,9 +36,15 @@ export function lastYearJoke(recap: Recap) {
   return before && now >= before * 3 ? 'Slight escalation.' : null;
 }
 
+/** Explains the contributions that are not in the four tiles, so the card adds up to the total. */
 export function madeOfLine({ totals }: Recap) {
-  if (totals.private) return `Another ${number(totals.private)} ${totals.private === 1 ? 'was' : 'were'} private. We didn’t ask.`;
-  return totals.commits > totals.contributions / 2 ? 'Mostly commits.' : null;
+  const rest = totals.contributions - totals.commits - totals.pull_requests - totals.issues - totals.reviews;
+  if (rest <= 0) return totals.commits > totals.contributions / 2 ? 'Mostly commits.' : null;
+  const mostly = (part: number) => (part >= rest ? '' : 'mostly ');
+  const others = `The other ${rest === 1 ? 'one was' : `${number(rest)} were`}`;
+  if (totals.private > rest / 2) return `${others} ${mostly(totals.private)}private. We didn’t ask.`;
+  if (totals.repos_created > rest / 2) return `${others} ${mostly(totals.repos_created)}${rest === 1 ? 'a new repository' : 'new repositories'}.`;
+  return `${others} a bit of everything else.`;
 }
 
 export function streakLine({ longest_streak: streak }: Recap) {
