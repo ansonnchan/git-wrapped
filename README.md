@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/mascot/mascot-main.png" alt="" width="72" />
+<img src="web/public/mascot/mascot-main.png" alt="" width="72" />
 
 # Git Wrapped
 
