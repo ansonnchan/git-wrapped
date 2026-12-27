@@ -4,7 +4,7 @@ from typing import Annotated, Any
 from fastapi import Depends, FastAPI, HTTPException, Path, Request
 from fastapi.responses import JSONResponse
 
-from app import github
+from app import cache, github
 from app.activity import build_activity
 from app.recap import Period, build_recap, get_period
 
@@ -17,9 +17,10 @@ def get_today() -> date:
     return datetime.now(UTC).date()
 
 
-def requested_period(
-    today: Annotated[date, Depends(get_today)], year: int | None = None, month: int | None = None
-) -> Period:
+Today = Annotated[date, Depends(get_today)]
+
+
+def requested_period(today: Today, year: int | None = None, month: int | None = None) -> Period:
     # the new year is nearly empty in january, so open on last year
     default_year = today.year - 1 if today.month == 1 else today.year
     try:
@@ -42,25 +43,34 @@ def github_failed(request: Request, error: github.GitHubError) -> JSONResponse:
     return JSONResponse({"detail": "could not get data from GitHub"}, 502)
 
 
+def get_user(username: str) -> dict[str, Any]:
+    return cache.get_or_fetch(f"user#{username.lower()}", cache.DAY, lambda: github.fetch_user(username))
+
+
 @app.get("/users/{username}/recap")
-def recap(username: Username, period: RequestedPeriod, month: int | None = None) -> dict[str, Any]:
-    user = github.fetch_recap(username, period)
-    # every year since they joined, plus any with older commits
-    years = sorted(user["current"]["contributionYears"], reverse=True)
-    result = build_recap(user["current"], user["previous"], period)
+def recap(username: Username, period: RequestedPeriod, today: Today) -> dict[str, Any]:
+    user = get_user(username)
 
-    nearest = None
-    if month is None and result["totals"]["contributions"] == 0:
-        nearest = github.fetch_nearest_active_year(username, period.start.year, years)
-    return {
-        "user": {"id": user["databaseId"], "login": user["login"], "avatar": user["avatarUrl"]},
-        "years": years,
-        "nearest_active_year": nearest,
-        **result,
-    }
+    def fetch() -> dict[str, Any]:
+        data = github.fetch_recap(user["id"], period)
+        result = build_recap(data["current"], data["previous"], period)
+        result["nearest_active_year"] = None
+        if period.month is None and result["totals"]["contributions"] == 0:
+            result["nearest_active_year"] = github.fetch_nearest_active_year(
+                user["id"], period.start.year, user["years"]
+            )
+        return result
+
+    key = f"recap#{user['id']}#{period.name}"
+    return {"user": user, **cache.get_or_fetch(key, cache.lifetime(period, today), fetch)}
 
 
-# separate from the recap because these are slower
+# separate from the recap because it is slower
 @app.get("/users/{username}/activity")
-def activity(username: Username, period: RequestedPeriod) -> dict[str, Any]:
-    return build_activity(github.fetch_activity(username, period), period)
+def activity(username: Username, period: RequestedPeriod, today: Today) -> dict[str, Any]:
+    user = get_user(username)
+    return cache.get_or_fetch(
+        f"activity#{user['id']}#{period.name}",
+        cache.lifetime(period, today),
+        lambda: build_activity(github.fetch_activity(user["id"], period), period),
+    )

@@ -15,12 +15,18 @@ class GitHubError(Exception):
     pass
 
 
+USER_QUERY = """
+query($login: String!) {
+  user(login: $login) { id login avatarUrl contributionsCollection { contributionYears } }
+}
+"""
+
+# these use the ID because usernames can be renamed and taken by someone else
 RECAP_QUERY = """
-query($login: String!, $from: DateTime!, $to: DateTime!, $previousFrom: DateTime!, $previousTo: DateTime!) {
-  user(login: $login) {
-    databaseId login avatarUrl
+query($id: ID!, $from: DateTime!, $to: DateTime!, $previousFrom: DateTime!, $previousTo: DateTime!) {
+  user: node(id: $id) { ... on User {
     current: contributionsCollection(from: $from, to: $to) {
-      ...Totals contributionYears
+      ...Totals
       repositoryContributions(first: 100) { totalCount nodes { repository { isEmpty } } }
       commitContributionsByRepository(maxRepositories: 100) {
         contributions { totalCount }
@@ -36,7 +42,7 @@ query($login: String!, $from: DateTime!, $to: DateTime!, $previousFrom: DateTime
       ...Totals
       repositoryContributions { totalCount }
     }
-  }
+  } }
 }
 fragment Totals on ContributionsCollection {
   totalCommitContributions totalPullRequestContributions totalIssueContributions
@@ -47,8 +53,8 @@ fragment Totals on ContributionsCollection {
 """
 
 ACTIVITY_QUERY = """
-query($login: String!, $from: DateTime!, $to: DateTime!) {
-  user(login: $login) {
+query($id: ID!, $from: DateTime!, $to: DateTime!) {
+  user: node(id: $id) { ... on User {
     starredRepositories(first: 100, orderBy: {field: STARRED_AT, direction: DESC}) {
       pageInfo { hasNextPage } edges { starredAt node { nameWithOwner isPrivate } }
     }
@@ -56,7 +62,7 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
       pullRequestContributions(first: 100) { totalCount nodes { pullRequest { state } } }
       pullRequestReviewContributions(first: 100) { totalCount nodes { pullRequestReview { state } } }
     }
-  }
+  } }
 }
 """
 
@@ -91,10 +97,21 @@ def end_of(day: date) -> str:
     return f"{day}T23:59:59Z"
 
 
-def fetch_recap(login: str, period: Period) -> dict[str, Any]:
+def fetch_user(login: str) -> dict[str, Any]:
+    user = query_user(USER_QUERY, login=login)
+    return {
+        "id": user["id"],
+        "login": user["login"],
+        "avatar": user["avatarUrl"],
+        # every year since they joined, plus any with older commits
+        "years": sorted(user["contributionsCollection"]["contributionYears"], reverse=True),
+    }
+
+
+def fetch_recap(user_id: str, period: Period) -> dict[str, Any]:
     return query_user(
         RECAP_QUERY,
-        login=login,
+        id=user_id,
         **{"from": start_of(period.start)},
         to=end_of(period.end),
         previousFrom=start_of(period.previous_start),
@@ -102,11 +119,11 @@ def fetch_recap(login: str, period: Period) -> dict[str, Any]:
     )
 
 
-def fetch_activity(login: str, period: Period) -> dict[str, Any]:
-    return query_user(ACTIVITY_QUERY, login=login, **{"from": start_of(period.start)}, to=end_of(period.end))
+def fetch_activity(user_id: str, period: Period) -> dict[str, Any]:
+    return query_user(ACTIVITY_QUERY, id=user_id, **{"from": start_of(period.start)}, to=end_of(period.end))
 
 
-def fetch_nearest_active_year(login: str, year: int, years: list[int]) -> int | None:
+def fetch_nearest_active_year(user_id: str, year: int, years: list[int]) -> int | None:
     """Somewhere to send people from an empty year. Newer years win a tie."""
     # only the four closest, since more at once is too heavy for busy accounts
     closest = sorted((y for y in years if y != year), key=lambda y: (abs(y - year), -y))[:4]
@@ -117,7 +134,7 @@ def fetch_nearest_active_year(login: str, year: int, years: list[int]) -> int | 
         "{ contributionCalendar { totalContributions } joinedGitHubContribution { occurredAt } }"
         for y in closest
     )
-    user = query_user("query($login: String!) { user(login: $login) {" + fields + "} }", login=login)
+    user = query_user("query($id: ID!) { user: node(id: $id) { ... on User {" + fields + "} } }", id=user_id)
     for y in closest:
         joined = 1 if user[f"y{y}"]["joinedGitHubContribution"] else 0
         if user[f"y{y}"]["contributionCalendar"]["totalContributions"] > joined:

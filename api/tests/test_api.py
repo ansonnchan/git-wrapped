@@ -39,20 +39,25 @@ def set_today(day: str) -> None:
     app.dependency_overrides[get_today] = lambda: date.fromisoformat(day)
 
 
-def recap_reply(sent: dict[str, Any]) -> httpx.Response:
-    days = {**make_collection(make_days(date(2026, 12, 1), 2, 3)), "contributionYears": [2025, 2026]}
-    user = {"databaseId": 1, "login": "Someone", "avatarUrl": "a.png", "current": days, "previous": days}
+def user_reply(user: dict[str, Any]) -> httpx.Response:
     return httpx.Response(200, json={"data": {"user": user}})
+
+
+def recap_reply(sent: dict[str, Any], years: tuple[int, ...] = (2025, 2026)) -> httpx.Response:
+    if "contributionYears" in sent["query"]:
+        found = {"id": "U_1", "login": "Someone", "avatarUrl": "a.png"}
+        return user_reply({**found, "contributionsCollection": {"contributionYears": list(years)}})
+    days = make_collection(make_days(date(2026, 12, 1), 2, 3))
+    return user_reply({"current": days, "previous": days})
 
 
 def test_recap(fake_github: FakeGitHub) -> None:
     fake_github.reply = recap_reply
     body = client.get("/users/someone/recap?year=2026&month=12").json()
-    assert body["user"] == {"id": 1, "login": "Someone", "avatar": "a.png"}
+    assert body["user"] == {"id": "U_1", "login": "Someone", "avatar": "a.png", "years": [2026, 2025]}
     assert body["totals"]["contributions"] == 5
-    assert body["years"] == [2026, 2025]
-    assert fake_github.sent[0]["variables"] == {
-        "login": "someone",
+    assert fake_github.sent[1]["variables"] == {
+        "id": "U_1",
         "from": "2026-12-01T00:00:00Z",
         "to": "2026-12-26T23:59:59Z",
         "previousFrom": "2026-11-01T00:00:00Z",
@@ -102,11 +107,11 @@ def year_totals_reply(totals: dict[int, int]) -> Callable[[dict[str, Any]], http
 
     def reply(sent: dict[str, Any]) -> httpx.Response:
         if "contributionYears" in sent["query"]:
-            empty = {**make_collection({}), "contributionYears": list(totals)}
-            user: dict[str, Any] = {"databaseId": 1, "login": "Someone", "avatarUrl": "a.png"}
-            user |= {"current": empty, "previous": empty}
-        else:
-            user = {
+            return recap_reply(sent, tuple(totals))
+        if "previous:" in sent["query"]:
+            return user_reply({"current": make_collection({}), "previous": make_collection({})})
+        return user_reply(
+            {
                 f"y{year}": {
                     "contributionCalendar": {"totalContributions": total},
                     "joinedGitHubContribution": {"occurredAt": "2021-05-01T00:00:00Z"} if year == 2021 else None,
@@ -114,7 +119,7 @@ def year_totals_reply(totals: dict[int, int]) -> Callable[[dict[str, Any]], http
                 for year, total in totals.items()
                 if f"y{year}:" in sent["query"]
             }
-        return httpx.Response(200, json={"data": {"user": user}})
+        )
 
     return reply
 
@@ -133,11 +138,51 @@ def test_empty_year_points_to_the_nearest_active_one(
 ) -> None:
     fake_github.reply = year_totals_reply(totals)
     body = client.get(f"/users/someone/recap?year={year}").json()
-    assert body["years"] == list(totals)
+    assert body["user"]["years"] == list(totals)
     assert body["nearest_active_year"] == nearest
 
 
 def test_empty_month_does_not_look_for_other_years(fake_github: FakeGitHub) -> None:
     fake_github.reply = year_totals_reply({2026: 9, 2025: 5})
     assert client.get("/users/someone/recap?year=2026&month=3").json()["nearest_active_year"] is None
-    assert len(fake_github.sent) == 1
+    assert len(fake_github.sent) == 2  # the user, then the recap
+
+
+def activity_reply(sent: dict[str, Any]) -> httpx.Response:
+    if "contributionYears" in sent["query"]:
+        return recap_reply(sent)
+    none = {"totalCount": 0, "nodes": []}
+    return user_reply(
+        {
+            "starredRepositories": {"pageInfo": {"hasNextPage": False}, "edges": []},
+            "contributionsCollection": {"pullRequestContributions": none, "pullRequestReviewContributions": none},
+        }
+    )
+
+
+@pytest.mark.parametrize(("route", "reply"), [("recap", recap_reply), ("activity", activity_reply)])
+def test_repeat_visits_use_the_cache(
+    fake_github: FakeGitHub, route: str, reply: Callable[[dict[str, Any]], httpx.Response]
+) -> None:
+    fake_github.reply = reply
+    first = client.get(f"/users/someone/{route}")
+    assert first.status_code == 200
+    for name in ("someone", "SomeOne"):
+        assert client.get(f"/users/{name}/{route}").json() == first.json()
+    assert len(fake_github.sent) == 2
+
+
+def test_january_and_the_whole_year_are_cached_separately(fake_github: FakeGitHub) -> None:
+    fake_github.reply = recap_reply
+    year = client.get("/users/someone/recap?year=2026").json()
+    january = client.get("/users/someone/recap?year=2026&month=1").json()
+    assert (year["end"], january["end"]) == ("2026-12-26", "2026-01-31")
+
+
+def test_failures_are_not_cached(fake_github: FakeGitHub) -> None:
+    fake_github.reply = lambda sent: (
+        recap_reply(sent) if "contributionYears" in sent["query"] else httpx.Response(502)
+    )
+    assert client.get("/users/someone/recap").status_code == 502
+    fake_github.reply = recap_reply
+    assert client.get("/users/someone/recap").status_code == 200
