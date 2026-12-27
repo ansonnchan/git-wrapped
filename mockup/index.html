@@ -107,15 +107,15 @@ form .go{text-decoration-color:transparent}
 /* long names shrink to stay on one line */
 .big.word{font-size:clamp(24px,150cqw/var(--len),min(19cqw,12vh));letter-spacing:-.015em}
 .slide .say{font-size:min(7cqw,3.9vh);line-height:1.25;min-height:5em;display:grid;align-items:center}
-.slide .go{pointer-events:auto}
 .slide hr{width:44px;height:1px;border:0;margin:clamp(2px,1vh,10px) 0;background:#f8ecd84d}
 .badge{padding:5px 12px;border-radius:9px;border:1px solid #ffc67d66;background:#ffc67d24;color:var(--amber);font-size:15px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
 .tiles div{display:grid;align-content:center;padding:clamp(8px,2.6vh,26px) 6px;border:1px solid #f8ecd82b;border-radius:14px;background:#f8ecd80d;font-size:15px}
 .num{font-size:min(13cqw,7.5vh);display:block}
-.graph{display:flex;flex-wrap:wrap;gap:10px 0;justify-content:center;width:100%}
-.graph svg{flex:1 1 280px;max-width:min(520px,50vh);display:block}
-.graph text{font:500 10px 'Instrument Sans',sans-serif;fill:currentColor}
+.graph{display:flex;width:100%}
+.graph svg{flex:1;min-width:0;display:block;overflow:visible}
+.graph text{font:500 8.5px 'Instrument Sans',sans-serif;fill:currentColor}
+.slide .graph{margin:clamp(6px,1.6vh,14px) 0}.slide .graph text{font-size:17px}
 .graph g{animation:show .5s backwards}
 @keyframes show{from{opacity:0}}
 .months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;width:100%;height:min(27vh,210px);font-size:13px}
@@ -206,7 +206,7 @@ const grain=(()=>{const g=document.createElement('canvas');g.width=g.height=160;
   for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=Math.random()*255;d.data[i+3]=255}
   c.putImageData(d,0,0);return `<div class="grain" style="background-image:url(${g.toDataURL()})"></div>`})();
 
-// two half-year graphs: side by side on a wide screen, stacked on a phone
+// two half-year graphs side by side, so they read as one line
 function graph(levels){
   const busy=R.days.filter(Boolean).sort((a,b)=>a-b),cut=q=>busy[Math.floor(busy.length*q)];
   const cuts=[cut(.25),cut(.5),cut(.75)],level=c=>c?1+cuts.filter(x=>c>x).length:0;
@@ -235,17 +235,18 @@ const logos={
  'Jupyter Notebook':'<path d="M3 9.500C5 5.800 8.300 4 12 4s7 1.800 9 5.500c-2.500-1.700-5.500-2.500-9-2.500s-6.500.8-9 2.500zM3 14.500c2 3.700 5.300 5.500 9 5.500s7-1.800 9-5.500c-2.500 1.700-5.500 2.500-9 2.500s-6.500-.8-9-2.500z"/><circle cx="19.500" cy="2.600" r="1.700"/><circle cx="4" cy="3.600" r="1.200"/><circle cx="5" cy="21.400" r="1.900"/>',
 };
 const logo=name=>`<svg viewBox="0 0 24 24" aria-hidden="true">${logos[name]||'<circle cx="12" cy="12" r="6"/>'}</svg>`;
-let quip=9;
+// each replay shows the next comparison
+let quip=8;
 // seconds on screen, mascot's mood and place, content
 const slides=[
  [4,'deadpan','left',()=>`${title('Your year in numbers')}<div class="big" data-count="${T.contributions}">${n(T.contributions)}</div><h2>contributions</h2><div class="badge">Up ${short(change)}%</div><p>It was ${P.contributions} by this day last year.<br>Slight escalation.</p>`],
  [4,'deadpan','peek',()=>`${title('What it was made of')}<div class="tiles">${[['commits',T.commits],['pull requests',T.pull_requests],['issues',T.issues],['reviews',T.reviews]].map(([k,v])=>`<div><span class="num" data-count="${v}">${n(v)}</span>${k}</div>`).join('')}</div><p>Another ${n(T.private)} were private. We didn\u2019t ask.</p>`],
- [4.5,'happy','right',()=>`${title('Days you showed up')}<h2>${R.active_days} of ${R.days.length} days</h2>${graph(['#ffffff17','#4f6f86','#8aa8a6','#d3c48e','#ffc67d'])}<p>${R.longest_streak} of them in a row. Weekends included.</p>`],
+ [4.5,'happy','right',()=>`${title('Days you showed up')}${word(R.active_days+' days')}<p>Out of ${R.days.length} so far.</p>${graph(['#ffffff17','#4f6f86','#8aa8a6','#d3c48e','#ffc67d'])}<p>${R.longest_streak} of them were in a row. Weekends included.</p>`],
  [4.5,'puzzled','left',()=>`${title('Your biggest day')}${word(day(R.busiest_days.dates[0]))}<p>${R.busiest_days.count} contributions in one day</p><hr>${title('Your usual busiest day')}<h2>${R.top_weekday.name}</h2><p>Weekends are for resting, allegedly.</p>`],
  [4,'happy','peek',()=>`${title('Your best month')}${word(R.top_month.name)}<div class="months" role="img" aria-label="Average contributions a day by month">${months.map(([m,v],i)=>{const best=m===R.top_month.name;return `<div class="${best?'best':''}">${best?v:''}<i style="height:${v/R.top_month.average*76}%;animation-delay:${.3+i*.04}s"></i>${m[0]}</div>`}).join('')}</div><p>${R.top_month.average} contributions a day, on average</p>`],
  [3.5,'deadpan','right',()=>`${title('Your favourite repo')}${word(repo)}<p>${R.top_repo.commits} commits, out of ${T.repos_with_commits} repos.<br>The others noticed.</p>`],
  [4,'main','peek',()=>`${title('What you wrote most')}${word(R.languages[0].name)}<div class="langs">${R.languages.map((l,i)=>`<div><i style="width:${l.percent/R.languages[0].percent*100}%;background:color-mix(in srgb,${l.color} 62%,#1b2a3d);animation-delay:${.3+i*.08}s"></i><span>${logo(l.name)}${l.name}</span><span>${l.percent}%</span></div>`).join('')}</div>`],
- [7,'puzzled','right',()=>`${title('Put another way')}<h2 class="say" aria-live="polite">${R.comparisons[quip].text}</h2><p>${R.comparisons[quip].note}</p><button class="go" id="another">Another one</button>`],
+ [5,'puzzled','right',()=>`${title('Put another way')}<h2 class="say">${R.comparisons[quip].text}</h2><p>${R.comparisons[quip].note}</p>`],
 ];
 
 let at=0,paused=false;
@@ -258,7 +259,6 @@ function story(focus){
   <div class="deck"><div class="pal by-${place}">${img(mood)}</div><div class="card"><div class="bars">${slides.map((_,i)=>`<i class="${i<at?'done':i===at?'now':''}"></i>`).join('')}</div><div class="slide">${body()}</div></div></div></section>`;
   const on=(s,fn)=>words.querySelector(s).addEventListener('click',fn);
   on('.prev',()=>move(-1,'.prev'));on('.next',()=>move(1,'.next'));on('#skip',()=>location.hash='summary');on('#pause',toggle);
-  if(words.querySelector('#another'))on('#another',()=>{quip=(quip+1)%R.comparisons.length;words.querySelector('.say').textContent=R.comparisons[quip].text;words.querySelector('.say+p').textContent=R.comparisons[quip].note;if(!paused)toggle()});
   words.querySelector('.now').addEventListener('animationend',()=>move(1));
   if(focus)words.querySelector(focus).focus({preventScroll:true});
   if(!calm.matches)words.querySelectorAll('[data-count]').forEach(count);
@@ -417,7 +417,7 @@ function snow(canvas){
 const screens={
  home:['Home',()=>{say('main','Git Wrapped','A year well spent. Probably.',form('Let\'s see'),'')();if(roomy.matches)snowman(true)}],
  loading:['Loading',()=>{say('deadpan','Hold on...','Gathering 365 days of code for @who<span class="dots"><i>.</i><i>.</i><i>.</i></span>')();if(roomy.matches)snowman()}],
- recap:['Recap',()=>{at=0;paused=false;story()}],
+ recap:['Recap',()=>{at=0;quip=(quip+1)%R.comparisons.length;paused=false;story()}],
  summary:['Summary',summary],
  empty:['Empty year',say('deadpan','Your GitHub was feeling a little shy','no public contributions found for 2024.<br>touching grass or private repos?',links(['recap','Peek at 2025'],['summary','Another year']))],
  unknown:['Unknown user',say('puzzled','Who?','couldn\u2019t find @who anywhere.',form('Look again'))],
