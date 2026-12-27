@@ -5,7 +5,7 @@ from typing import Any, Callable
 
 from app.comparisons import get_comparisons
 
-FIRST_YEAR = 2008  # first year GitHub was launched
+FIRST_YEAR = 1970  # commits can be dated before GitHub existed, but git dates start here
 ONE_DAY = timedelta(days=1)
 
 

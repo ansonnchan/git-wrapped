@@ -43,11 +43,20 @@ def github_failed(request: Request, error: github.GitHubError) -> JSONResponse:
 
 
 @app.get("/users/{username}/recap")
-def recap(username: Username, period: RequestedPeriod) -> dict[str, Any]:
+def recap(username: Username, period: RequestedPeriod, month: int | None = None) -> dict[str, Any]:
     user = github.fetch_recap(username, period)
+    # every year since they joined, plus any with older commits
+    years = sorted(user["current"]["contributionYears"], reverse=True)
+    result = build_recap(user["current"], user["previous"], period)
+
+    nearest = None
+    if month is None and result["totals"]["contributions"] == 0:
+        nearest = github.fetch_nearest_active_year(username, period.start.year, years)
     return {
         "user": {"id": user["databaseId"], "login": user["login"], "avatar": user["avatarUrl"]},
-        **build_recap(user["current"], user["previous"], period),
+        "years": years,
+        "nearest_active_year": nearest,
+        **result,
     }
 
 
@@ -55,8 +64,3 @@ def recap(username: Username, period: RequestedPeriod) -> dict[str, Any]:
 @app.get("/users/{username}/activity")
 def activity(username: Username, period: RequestedPeriod) -> dict[str, Any]:
     return build_activity(github.fetch_activity(username, period), period)
-
-
-@app.get("/users/{username}/years")
-def years(username: Username) -> list[int]:
-    return github.fetch_active_years(username)

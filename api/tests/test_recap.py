@@ -86,7 +86,7 @@ def test_period(
     ]
 
 
-@pytest.mark.parametrize(("year", "month"), [(2027, None), (2026, 12), (2007, None), (2026, 0), (2026, 13)])
+@pytest.mark.parametrize(("year", "month"), [(2027, None), (2026, 12), (1969, None), (2026, 0), (2026, 13)])
 def test_invalid_period(year: int, month: int | None) -> None:
     with pytest.raises(ValueError):
         get_period(year, month, date(2026, 11, 30))

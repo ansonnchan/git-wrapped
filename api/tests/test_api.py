@@ -40,7 +40,7 @@ def set_today(day: str) -> None:
 
 
 def recap_reply(sent: dict[str, Any]) -> httpx.Response:
-    days = make_collection(make_days(date(2026, 12, 1), 2, 3))
+    days = {**make_collection(make_days(date(2026, 12, 1), 2, 3)), "contributionYears": [2025, 2026]}
     user = {"databaseId": 1, "login": "Someone", "avatarUrl": "a.png", "current": days, "previous": days}
     return httpx.Response(200, json={"data": {"user": user}})
 
@@ -50,6 +50,7 @@ def test_recap(fake_github: FakeGitHub) -> None:
     body = client.get("/users/someone/recap?year=2026&month=12").json()
     assert body["user"] == {"id": 1, "login": "Someone", "avatar": "a.png"}
     assert body["totals"]["contributions"] == 5
+    assert body["years"] == [2026, 2025]
     assert fake_github.sent[0]["variables"] == {
         "login": "someone",
         "from": "2026-12-01T00:00:00Z",
@@ -96,13 +97,14 @@ def test_github_failures(fake_github: FakeGitHub, response: httpx.Response) -> N
     assert client.get("/users/someone/recap").status_code == 502
 
 
-def test_years_hides_empty_ones_and_asks_for_four_at_a_time(fake_github: FakeGitHub) -> None:
-    # 2021 is only the join, 2023 is empty
-    totals = {2026: 9, 2025: 1, 2024: 5, 2023: 0, 2022: 2, 2021: 1}
+def year_totals_reply(totals: dict[int, int]) -> Callable[[dict[str, Any]], httpx.Response]:
+    """An empty recap, then the totals for whichever years are asked about. The join is in 2021."""
 
     def reply(sent: dict[str, Any]) -> httpx.Response:
         if "contributionYears" in sent["query"]:
-            user: dict[str, Any] = {"contributionsCollection": {"contributionYears": list(totals)}}
+            empty = {**make_collection({}), "contributionYears": list(totals)}
+            user: dict[str, Any] = {"databaseId": 1, "login": "Someone", "avatarUrl": "a.png"}
+            user |= {"current": empty, "previous": empty}
         else:
             user = {
                 f"y{year}": {
@@ -114,6 +116,28 @@ def test_years_hides_empty_ones_and_asks_for_four_at_a_time(fake_github: FakeGit
             }
         return httpx.Response(200, json={"data": {"user": user}})
 
-    fake_github.reply = reply
-    assert client.get("/users/someone/years").json() == [2026, 2025, 2024, 2022]
-    assert len(fake_github.sent) == 3
+    return reply
+
+
+@pytest.mark.parametrize(
+    ("totals", "year", "nearest"),
+    [
+        ({2026: 9, 2025: 0, 2024: 5}, 2025, 2026),  # a tie goes to the newer year
+        ({2026: 9, 2025: 0, 2024: 0, 2023: 0, 2022: 3}, 2023, 2022),
+        ({2026: 0, 2021: 1}, 2026, None),  # 2021 is only the join
+        ({2026: 0}, 2026, None),
+    ],
+)
+def test_empty_year_points_to_the_nearest_active_one(
+    fake_github: FakeGitHub, totals: dict[int, int], year: int, nearest: int | None
+) -> None:
+    fake_github.reply = year_totals_reply(totals)
+    body = client.get(f"/users/someone/recap?year={year}").json()
+    assert body["years"] == list(totals)
+    assert body["nearest_active_year"] == nearest
+
+
+def test_empty_month_does_not_look_for_other_years(fake_github: FakeGitHub) -> None:
+    fake_github.reply = year_totals_reply({2026: 9, 2025: 5})
+    assert client.get("/users/someone/recap?year=2026&month=3").json()["nearest_active_year"] is None
+    assert len(fake_github.sent) == 1

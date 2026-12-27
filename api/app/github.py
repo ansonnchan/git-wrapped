@@ -20,7 +20,7 @@ query($login: String!, $from: DateTime!, $to: DateTime!, $previousFrom: DateTime
   user(login: $login) {
     databaseId login avatarUrl
     current: contributionsCollection(from: $from, to: $to) {
-      ...Totals
+      ...Totals contributionYears
       repositoryContributions(first: 100) { totalCount nodes { repository { isEmpty } } }
       commitContributionsByRepository(maxRepositories: 100) {
         contributions { totalCount }
@@ -59,8 +59,6 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
   }
 }
 """
-
-YEARS_QUERY = "query($login: String!) { user(login: $login) { contributionsCollection { contributionYears } } }"
 
 
 def query_user(query: str, **variables: str) -> dict[str, Any]:
@@ -108,20 +106,20 @@ def fetch_activity(login: str, period: Period) -> dict[str, Any]:
     return query_user(ACTIVITY_QUERY, login=login, **{"from": start_of(period.start)}, to=end_of(period.end))
 
 
-def fetch_active_years(login: str) -> list[int]:
-    """GitHub's own list can include years with nothing in them."""
-    years = query_user(YEARS_QUERY, login=login)["contributionsCollection"]["contributionYears"]
-    active = []
-    # all years at once is too heavy for busy accounts
-    for i in range(0, len(years), 4):
-        fields = "".join(
-            f'y{year}: contributionsCollection(from: "{year}-01-01T00:00:00Z", to: "{year}-12-31T23:59:59Z")'
-            "{ contributionCalendar { totalContributions } joinedGitHubContribution { occurredAt } }"
-            for year in years[i : i + 4]
-        )
-        user = query_user("query($login: String!) { user(login: $login) {" + fields + "} }", login=login)
-        for year in years[i : i + 4]:
-            joined = 1 if user[f"y{year}"]["joinedGitHubContribution"] else 0
-            if user[f"y{year}"]["contributionCalendar"]["totalContributions"] > joined:
-                active.append(year)
-    return active
+def fetch_nearest_active_year(login: str, year: int, years: list[int]) -> int | None:
+    """Somewhere to send people from an empty year. Newer years win a tie."""
+    # only the four closest, since more at once is too heavy for busy accounts
+    closest = sorted((y for y in years if y != year), key=lambda y: (abs(y - year), -y))[:4]
+    if not closest:
+        return None
+    fields = "".join(
+        f'y{y}: contributionsCollection(from: "{y}-01-01T00:00:00Z", to: "{y}-12-31T23:59:59Z")'
+        "{ contributionCalendar { totalContributions } joinedGitHubContribution { occurredAt } }"
+        for y in closest
+    )
+    user = query_user("query($login: String!) { user(login: $login) {" + fields + "} }", login=login)
+    for y in closest:
+        joined = 1 if user[f"y{y}"]["joinedGitHubContribution"] else 0
+        if user[f"y{y}"]["contributionCalendar"]["totalContributions"] > joined:
+            return y
+    return None
