@@ -55,6 +55,15 @@ form .go{text-decoration-color:transparent}
 .hello .him i{position:absolute;bottom:-7px;width:100%;height:12%;border-radius:50%;background:#2c4056;opacity:.62;filter:blur(9px);z-index:-1;animation:shade 3.6s ease-in-out infinite alternate}
 @keyframes breathe{to{transform:translateY(-8px)}}
 @keyframes shade{to{transform:scaleX(.92);opacity:.46}}
+.show{position:absolute;inset:0;pointer-events:none}
+.show>*{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.show img{width:100%}
+.show .ball img{height:100%}
+.show .ball::after{content:"";position:absolute;inset:1.5%;border-radius:50%;background:radial-gradient(circle at 62% 24%,#ffe9d24d,transparent 38%,#4c657ea6 82%,#33495fd9)}
+.show .under{border-radius:50%;background:#2c4056;filter:blur(7px)}
+.show .puff{border-radius:50%;background:radial-gradient(#f3f7fa,#d8e2eb99 55%,transparent 72%)}
+.tractor img:nth-child(n+2){position:absolute}
+.tractor::before{content:"";position:absolute;left:-34%;top:30%;width:66%;aspect-ratio:1.5;background:radial-gradient(closest-side,#ffdf9a80,transparent)}
 .hello small{position:absolute;bottom:14px;padding:0 16px;color:#fbf3e8;font-size:14px;font-weight:500;text-wrap:balance}
 @media(max-width:700px){.hello .him{margin-bottom:88px}.plate{--x:.68;--y:.6}.winter .left{left:-90px}.winter .right{right:-100px}}
 
@@ -232,6 +241,61 @@ function clearing(far){
 }
 let who='ansonnchan';
 const say=(mood,title,text,extra='',cls='note')=>()=>{clearing(false).innerHTML=`<div class="hello ${cls}"><h1>${title}</h1><p>${text.replace('@who','@'+who)}</p>${extra}<div class="him"><i></i>${img(mood)}</div><small>An independent project, not affiliated with GitHub or Git</small></div>`};
+// while they wait he builds a snowman, and a tractor flattens it (wide screens only)
+const roomy=matchMedia('(min-width:900px) and (min-height:560px)'),LOOP=14.6;
+function snowman(){
+  const him=stage.querySelector('.him'),face=him.querySelector('img'),art=k=>`<img src="scene/${k}.webp" alt="">`;
+  him.insertAdjacentHTML('beforebegin',`<div class="show" aria-hidden="true">${'<div class="under"></div>'.repeat(3)}<div class="pile">${art('pile')}</div>${`<div class="ball">${art('ball')}</div>`.repeat(3)}<div class="face">${art('face')}</div><div class="tractor">${art('tractor')}${art('wheel')}${art('wheel')}</div><div class="hat">${art('hat')}</div>${'<div class="puff"></div>'.repeat(26)}</div>`);
+  const show=him.previousElementSibling,all=s=>[...show.querySelectorAll(s)],[pile,smile,tractor,hat]=['.pile','.face','.tractor','.hat'].map(s=>show.querySelector(s));
+  const balls=all('.ball'),unders=all('.under'),wheels=all('.tractor img').slice(1),puffs=all('.puff').map(el=>({el,vx:-1.7+Math.random()*2.3,vy:.5+Math.random()*1.5,s:.05+Math.random()*.13}));
+  const moods=Object.fromEntries(['deadpan','happy','angry'].map(k=>{const i=new Image();i.src=`../public/mascot/mascot-${k}.png`;return [k,i.src]}));
+  const span=(a,b,t)=>Math.min(1,Math.max(0,(t-a)/(b-a))),soft=k=>k*k*(3-2*k),mix=(a,b,k)=>a+(b-a)*k;
+  // x and y are the middle of the thing, w its width
+  const put=(el,x,y,w,h,{turn=0,sy=1,o=1}={})=>{el.style.cssText=`width:${w}px;height:${h}px;opacity:${o};transform-origin:50% 50%;transform:translate(${x-w/2}px,${y-h/2}px) scaleY(${sy}) rotate(${turn}rad)`};
+  function draw(t){
+    const W=show.clientWidth,m=face.offsetHeight,home=W/2,G=him.offsetTop+him.offsetHeight-m*.055,reach=m*.34;
+    const S=Math.max(home-m*1.95,W*.17),R=[.25,.19,.14].map(r=>r*m);
+    const up=[R[0]*.94,R[0]*1.8+R[1]*.72,R[0]*1.8+R[1]*1.48+R[2]*.74];
+    // where he stops with each ball, and where he starts the next one
+    const stop=[S+R[0]+reach,S+R[0]+R[1]*2+reach,S+R[0]+R[2]*2+reach],from=[home,Math.min(home,stop[1]+m*.8),stop[2]+m*.6];
+    const push=[[.4,2.7],[3.6,4.9],[6.3,7.2]],toss=[null,[4.95,5.5],[7.25,7.8]];
+    const walks=[[...push[0],from[0],stop[0]],[2.8,3.5,stop[0],from[1]],[...push[1],from[1],stop[1]],[5.6,6.2,stop[1],from[2]],[...push[2],from[2],stop[2]],[9,10.1,stop[2],home]];
+    let x=home,step=0,lean=0;
+    for(const [a,b,p,q] of walks)if(t>=a){const k=soft(span(a,b,t));x=mix(p,q,k);const go=Math.sin(Math.PI*span(a,b,t))**.5||0;step=Math.sin((x-p)/(m*.075))*go;lean=q<p&&b<9?-5*go:0}
+    let hop=Math.abs(step)*.03*m;
+    for(const [a,b] of [toss[1],toss[2],[7.9,8.3],[8.35,8.8]]){const k=span(a-.12,b-.12,t);hop+=Math.sin(Math.PI*k)*.11*m;if(k>0&&k<1)lean-=Math.sin(Math.PI*k)*7}
+    him.style.transform=`translateX(${x-home}px)`;
+    face.style.transformOrigin='50% 95%';face.style.translate=`0 ${-hop}px`;face.style.rotate=step*3.5+lean+'deg';
+
+    const TW=m*2.15,front=mix(W+m*.3,-TW-m*.4,span(10.3,12.9,t)),hit=mix(10.3,12.9,span(W+m*.3,-TW-m*.4,S+R[0]*.7)),after=t-hit;
+    const mood=after>.45&&t<LOOP-.35?'angry':t>8.8&&after<.45?'happy':'deadpan';
+    if(face.dataset.mood!==mood){face.dataset.mood=mood;face.src=moods[mood]}
+
+    const flat=span(0,.16,after),gone=flat>=1;
+    balls.forEach((el,i)=>{
+      const k=soft(span(...push[i],t)),grow=.22+.78*k,r=R[i]*grow,bx=mix(from[i],stop[i],k)-reach-r,turn=(from[i]-stop[i])*-k/R[i];
+      const j=i?span(...toss[i],t):0,cx=i?mix(bx,S,j):bx,cy=mix(G-r*.94,G-up[i],soft(j))-(i?Math.sin(Math.PI*j)*m*.16:0);
+      const seen=t>push[i][0]-.25&&!gone;
+      put(el,cx-flat*m*.12,mix(cy,G-R[0]*.2,flat),r*2,r*2,{turn,sy:1-flat*.6,o:seen?span(push[i][0]-.25,push[i][0],t):0});
+      put(unders[i],cx-r*.1,G+m*.01,r*2.3,r*.42,{o:seen?.55*(1-j):0});
+    });
+    // the face and hat are thrown on from his hands
+    const throwTo=(el,a,b,ex,ey,w,h,turn)=>{const k=span(a,b,t);put(el,mix(stop[2]-m*.2,ex,k),mix(G-m*.5,ey,k)-Math.sin(Math.PI*k)*m*.35,w,h,{turn:turn+(1-k)*-2,o:t>=a&&after<0?1:0})};
+    throwTo(smile,7.9,8.3,S+R[2]*.06,G-up[2]+R[2]*.1,R[2]*1.3,R[2]*.9,0);
+    const hy=G-up[2]-R[2]*.92,hw=R[2]*2.5,hh=hw*.58;
+    throwTo(hat,8.35,8.8,S-R[2]*.08,hy,hw,hh,.2);
+    const clear=1-span(LOOP-.7,LOOP-.1,t);
+    if(after>0){const k=span(0,.95,after);put(hat,mix(S,S-m*.02,k),mix(hy,G-m*.21,k*k)-Math.sin(Math.PI*k)*m*.55,hw,hh,{turn:.2-k*6.1,o:clear})}
+    put(pile,S-m*.04,G-m*.115,m*1.02,m*.3,{sy:mix(.3,1,span(.05,.3,after)),o:after>.05?clear:0});
+
+    put(tractor,front+TW/2,G-TW*.253+Math.sin(t*38)*m*.004,TW,TW*340/520,{o:t>10.2&&t<13?1:0});
+    [[212,262,86],[404,238,132]].forEach(([wx,wy,d],i)=>{const u=TW/520;wheels[i].style.cssText=`width:${d*u}px;left:${(wx-d/2)*u}px;top:${(wy-d/2)*u}px;rotate:${front/(d/2*u)}rad`});
+    puffs.forEach(({el,vx,vy,s})=>{const a=after,k=span(0,1.25,a);put(el,S+vx*m*a,G-m*.35-vy*m*a+m*1.5*a*a,m*s*(1+k),m*s*(1+k),{o:a>0?(1-k)*.95:0})});
+  }
+  if(calm.matches)return draw(10.2);
+  const start=performance.now();
+  (function frame(){if(!show.isConnected)return;draw((performance.now()-start)/1000%LOOP);requestAnimationFrame(frame)})();
+}
 const form=go=>`<form><label><span>@</span><input id="user" aria-label="GitHub username" placeholder="github-username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="39"></label><button class="go">${go}</button></form>`;
 const links=(...l)=>`<div class="row">${l.map(([to,t])=>link(to,t)).join('')}</div>`;
 
@@ -303,7 +367,7 @@ function snow(canvas){
 
 const screens={
  home:['Home',say('main','Git Wrapped','A year well spent. Probably.',form('Let\'s see'),'')],
- loading:['Loading',say('deadpan','Hold on...','Gathering 365 days of code for @who<span class="dots"><i>.</i><i>.</i><i>.</i></span>')],
+ loading:['Loading',()=>{say('deadpan','Hold on...','Gathering 365 days of code for @who<span class="dots"><i>.</i><i>.</i><i>.</i></span>')();if(roomy.matches)snowman()}],
  recap:['Recap',()=>{at=0;paused=false;story()}],
  summary:['Summary',summary],
  empty:['Empty year',say('deadpan','Your GitHub was feeling a little shy','no public contributions found for 2024.<br>touching grass or private repos?',links(['recap','Peek at 2025'],['summary','Another year']))],
@@ -319,7 +383,7 @@ function show(){
   const k=location.hash.slice(1) in screens?location.hash.slice(1):'home';
   dev.querySelectorAll('a').forEach(a=>a.getAttribute('href')==='#'+k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   screens[k][1]();
-  if(k==='loading')wait=setTimeout(()=>location.hash='recap',3000);
+  if(k==='loading')wait=setTimeout(()=>location.hash='recap',roomy.matches&&!calm.matches?LOOP*1000:3000);
 }
 addEventListener('hashchange',show);
 stage.addEventListener('submit',e=>{e.preventDefault();const v=stage.querySelector('#user').value.replace(/[^a-z0-9-]/gi,'');if(v)who=v;location.hash='loading'});
