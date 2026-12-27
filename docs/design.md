@@ -19,10 +19,11 @@ The website does not show merged pull requests or starred repos, so it does not 
 ## Website
 
 - **Story:** a phone-shaped card over a painted winter cabin scene moves through eight slides in about 35 seconds. Visitors can pause, go back and forth, or skip.
-- **Summary:** the main numbers on one screen, with a year menu, Replay and Home. It says when the recap was last updated.
+- **Summary:** the main numbers on one screen, with a Replay button. It says when the recap was last updated.
 - **Busiest day:** list every day tied for the most contributions.
 - **Loading:** on wide screens a tractor flattens the mascot's snowman. Every load is held for at least 2.4 seconds so it can be seen. Phones and visitors who prefer reduced motion never wait for it.
 - **Jokes:** show one only when the numbers make it true, with a neutral line otherwise.
+- **Top bar:** Home, About and the GitHub repository, on every page.
 - **One look:** the scene is always at dusk, so there is no light or dark mode.
 - **Personality card:** joins the story in phase 1B.
 
@@ -30,7 +31,7 @@ The website does not show merged pull requests or starred repos, so it does not 
 
 - **Calendar year** is the main view, such as "2026 Wrapped". An unfinished year shows as "2027 so far". During January the site opens on last year, since the new one is nearly empty.
 - **Yearly only:** the website shows years. The API also supports calendar months, but the website does not use them.
-- **Year picker:** choose any year since the user joined GitHub, or earlier if they have older commits. An empty year shows a playful message and a link to the nearest active year.
+- **Two years at most:** there is no year picker. The summary has a small link to the year before. The website starts at 2025, so older addresses open the latest year instead.
 - **Empty years:** hidden private work also looks empty, so say "No public contributions found" and keep the joke gentle, such as "Your GitHub was feeling a little shy." From phase 1B, invite the user to sign in to include private work. Only a signed-in user gets the harsher lines, such as "A remarkably productive year of doing absolutely nothing."
 - Rankings start with 2026. Earlier years show the full recap without them, since ranking them would mean crawling those years for the whole sample.
 - An unfinished period is compared with the same number of days in the previous one.

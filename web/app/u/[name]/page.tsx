@@ -1,12 +1,7 @@
-import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { RecapPage } from '../../../components/RecapPage';
 import { getRecap, visitorAddress } from '../../../lib/api';
 import { daysInYear, openingYear } from '../../../lib/dates';
-
-export async function generateMetadata({ params }: PageProps<'/u/[name]'>): Promise<Metadata> {
-  return { title: `@${(await params).name} · Git Wrapped` };
-}
 
 export default async function LatestYear({ params }: PageProps<'/u/[name]'>) {
   const { name } = await params;

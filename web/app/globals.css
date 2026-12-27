@@ -91,58 +91,83 @@ form .go {
   gap: 4px 28px;
 }
 
-.pick {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid #f8ecd86b;
-  border-radius: 10px;
-  background: #1b2a3d;
-  cursor: pointer;
+/* outline icons. filled ones just use currentColor */
+.line-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-/* browsers that cannot style the open menu keep their own one */
-@supports (appearance: base-select) {
-  .pick {
-    appearance: base-select;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0 14px;
-  }
-  .pick::picker(select) {
-    appearance: base-select;
-    margin-top: 6px;
-    padding: 6px;
-    border: 1px solid #f8ecd833;
-    border-radius: 12px;
-    background: #1c2a36;
-    color: var(--cream);
-    min-width: 132px;
-  }
-  .pick::picker-icon {
-    content: '';
-    width: 8px;
-    height: 8px;
-    border: solid currentColor;
-    border-width: 0 1.6px 1.6px 0;
-    transform: translateY(-2px) rotate(45deg);
-    transition: transform 0.2s;
-  }
-  .pick:open::picker-icon {
-    transform: translateY(2px) rotate(225deg);
-  }
-  .pick option {
-    min-height: 40px;
-    padding: 0 12px;
-    border-radius: 8px;
-    gap: 8px;
-  }
-  .pick option:is(:hover, :focus) {
-    outline: 0;
-    background: #f8ecd81f;
-  }
-  .pick option:checked {
-    color: var(--amber);
-  }
+
+/* buttons that are just a picture */
+.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  outline-offset: -4px;
+  background: none;
+  color: inherit;
+  opacity: 0.75;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.icon:hover {
+  opacity: 1;
+}
+.icon svg {
+  width: 20px;
+  height: 20px;
+}
+.icon svg:not(.line-icon) {
+  fill: currentColor;
+}
+
+/* home, about and github, over every page */
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 4;
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px max(6px, 2vw);
+  pointer-events: none;
+}
+.bar > .icon {
+  pointer-events: auto;
+}
+.bar > [href='/'] {
+  margin-right: auto;
+}
+.about {
+  position: fixed;
+  inset: 54px max(14px, 2vw) auto auto;
+  width: min(400px, 100vw - 28px);
+  max-height: calc(100vh - 68px);
+  margin: 0;
+  padding: 18px 20px;
+  overflow: auto;
+  border: 1px solid #f8ecd838;
+  border-radius: 16px;
+  background: #1a293df5;
+  color: var(--cream);
+  font-size: 15px;
+  pointer-events: auto;
+}
+.about p {
+  margin-bottom: 12px;
+  text-wrap: pretty;
+}
+.about small {
+  font-size: 13px;
+  opacity: 0.75;
+}
+/* a click that closes the bubble should not also turn the card */
+.winter:has(.about:popover-open) .zones {
+  pointer-events: none;
 }
 
 /* the snowy clearing behind every page */
@@ -285,6 +310,7 @@ form .go {
   text-wrap: balance;
 }
 .hello form {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -316,6 +342,13 @@ form .go {
   background: none;
   font: inherit;
   caret-color: var(--amber);
+}
+.hello .problem {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  color: var(--amber);
+  font-size: 15px;
 }
 .hello input::placeholder {
   color: var(--cream);
@@ -428,30 +461,18 @@ form .go {
   z-index: 2;
   overflow: hidden;
 }
-.top {
-  position: relative;
+.controls {
+  position: absolute;
+  bottom: clamp(4px, 1.2vh, 12px);
+  left: 50%;
   z-index: 3;
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px max(18px, 3vw);
-  font-size: 15px;
+  gap: 10px;
+  transform: translateX(-50%);
 }
-.top span {
-  flex: 1;
-}
-.top button {
-  min-height: 44px;
-  padding: 0 8px;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-.top svg {
-  display: block;
-  width: 15px;
-  height: 15px;
-  fill: currentColor;
+.controls svg:not(.line-icon) {
+  width: 16px;
+  height: 16px;
 }
 .zones button {
   position: absolute;
@@ -460,7 +481,7 @@ form .go {
   z-index: 1;
   padding: 0 22px;
   border: 0;
-  outline-offset: -8px;
+  outline: 0;
   background: none;
   opacity: 0.6;
   cursor: pointer;
@@ -478,6 +499,13 @@ form .go {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* the buttons are huge, so only outline the arrow */
+.zones button:focus-visible svg {
+  display: block;
+  outline: 2px solid;
+  outline-offset: 6px;
+  border-radius: 4px;
+}
 .zones .prev {
   left: 0;
   width: 32%;
@@ -492,7 +520,7 @@ form .go {
 .deck {
   position: absolute;
   top: clamp(104px, 16.5vh, 150px);
-  bottom: clamp(26px, 6vh, 60px);
+  bottom: clamp(52px, 7.5vh, 76px);
   left: 50%;
   z-index: 2;
   width: min(400px, 100vw - 28px);
@@ -539,7 +567,8 @@ form .go {
 .bars .now::after {
   animation: fill var(--d) linear forwards;
 }
-.paused .now::after {
+.paused .now::after,
+.winter:has(.about:popover-open) .now::after {
   animation-play-state: paused;
 }
 @keyframes fill {
@@ -700,8 +729,8 @@ form .go {
   align-items: end;
   width: 100%;
   height: calc(var(--h) + 34px);
-  padding: 0 6px;
-  font-size: 13px;
+  padding: 0 2px;
+  font-size: min(3.4cqw, 13px);
 }
 /* the snow they stand in, right across the card */
 .months::before {
@@ -858,12 +887,12 @@ form .go {
 }
 .sum {
   position: absolute;
-  inset: 0;
+  inset: 48px 0 0;
   z-index: 2;
   display: grid;
   align-content: safe center;
   justify-items: center;
-  padding: 14px max(14px, 3vw);
+  padding: 0 max(14px, 3vw) 14px;
   overflow: auto;
 }
 .sum > div {
@@ -881,6 +910,11 @@ form .go {
 }
 .head img {
   width: clamp(56px, 10vh, 92px);
+}
+.head small a {
+  white-space: nowrap;
+  color: inherit;
+  text-underline-offset: 3px;
 }
 .head h1 {
   outline: 0;
@@ -981,25 +1015,6 @@ form .go {
   margin-right: 6px;
   border-radius: 50%;
 }
-.sum .row {
-  justify-content: flex-start;
-}
-.sum .go {
-  gap: 8px;
-  text-decoration: none;
-}
-.sum .go:hover {
-  text-decoration: underline 1px;
-}
-.sum .go svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 .sum .legal {
   color: #fbf3e8;
   font-size: 14px;
@@ -1029,9 +1044,6 @@ form .go {
   }
   .head h1 {
     font-size: 28px;
-  }
-  .sum .go {
-    min-height: 40px;
   }
 }
 @media (max-width: 700px) {
@@ -1084,12 +1096,6 @@ form .go {
   }
   .head small {
     font-size: 13px;
-  }
-  .sum .row {
-    gap: 0 28px;
-  }
-  .sum .go {
-    font-size: 16px;
   }
   .sum .legal {
     font-size: 12px;
@@ -1145,6 +1151,10 @@ form .go {
   .deck {
     top: 50px;
     bottom: 10px;
+  }
+  .controls {
+    top: 4px;
+    bottom: auto;
   }
   .card {
     padding-block: 10px;

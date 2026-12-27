@@ -30,7 +30,6 @@ export type Recap = {
   comparisons: { text: string; note: string }[];
   days: { date: string; count: number }[];
   updated_at: string;
-  nearest_active_year: number | null;
 };
 
 export type Problem = 'unknown' | 'bad-year' | 'limit' | 'busy' | 'down';

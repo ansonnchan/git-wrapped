@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { daysInYear, isYear, openingYear } from './dates.ts';
+import { daysInYear, isYear, openingYear, otherYear } from './dates.ts';
 
 const at = (text: string) => new Date(`${text}Z`);
 
@@ -16,8 +16,17 @@ test('counts the days in a finished, leap and unfinished year', () => {
   assert.equal(daysInYear(2026, at('2026-01-01T00:01')), 1);
 });
 
-test('only accepts years the api knows', () => {
+test('offers one other year, and never one before 2025', () => {
+  const years = [2027, 2026, 2025, 2024];
+  assert.equal(otherYear(2026, years, at('2026-12-27T09:00')), 2025);
+  assert.equal(otherYear(2025, years, at('2026-12-27T09:00')), 2026);
+  assert.equal(otherYear(2027, years, at('2027-06-01T09:00')), 2026);
+  assert.equal(otherYear(2025, years, at('2025-06-01T09:00')), null);
+  assert.equal(otherYear(2026, [2026], at('2026-12-27T09:00')), null);
+});
+
+test('only accepts years the site shows', () => {
   const today = at('2026-12-27T09:00');
-  assert.ok(isYear('2026', today) && isYear('1970', today));
-  for (const text of ['2027', '1969', '26', '20x5', '2026.0', '']) assert.equal(isYear(text, today), false, text);
+  assert.ok(isYear('2026', today) && isYear('2025', today));
+  for (const text of ['2027', '2024', '26', '20x5', '2026.0', '']) assert.equal(isYear(text, today), false, text);
 });

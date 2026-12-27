@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import type { Problem as Kind, Recap } from '../lib/api';
+import { otherYear } from '../lib/dates';
+import { readName } from '../lib/names';
+import { yearOf } from '../lib/words';
 import { Hello } from './Hello';
 import { NameForm } from './NameForm';
-import { YearMenu } from './YearMenu';
 
 export function EmptyYear({ recap }: { recap: Recap }) {
-  const { login, years } = recap.user;
-  const year = Number(recap.start.slice(0, 4));
-  const nearest = recap.nearest_active_year;
+  const year = yearOf(recap);
+  const other = otherYear(year, recap.user.years, new Date());
   return (
     <Hello note title="Your GitHub was feeling a little shy" mood="deadpan">
       <p>
@@ -16,8 +17,8 @@ export function EmptyYear({ recap }: { recap: Recap }) {
         touching grass or private repos?
       </p>
       <div className="row">
-        {nearest && <Link className="go" href={`/u/${login}/${nearest}`} prefetch={false}>Peek at {nearest}</Link>}
-        <YearMenu name={login} year={year} years={years} />
+        {other && <Link className="go" href={`/u/${recap.user.login}/${other}`} prefetch={false}>See {other}</Link>}
+        <Link className="go" href="/">Try another name</Link>
       </div>
     </Hello>
   );
@@ -27,7 +28,7 @@ export function Problem({ kind, name, retry }: { kind: Exclude<Kind, 'bad-year'>
   if (kind === 'unknown') {
     return (
       <Hello note title="Who?" mood="puzzled">
-        <p>couldn’t find @{name} anywhere.</p>
+        <p>couldn’t find {readName(name) ? `@${name}` : 'anyone by that name'} anywhere.</p>
         <NameForm button="Look again" />
       </Hello>
     );

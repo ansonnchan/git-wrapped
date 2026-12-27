@@ -35,7 +35,7 @@ function Totals({ recap }: { recap: Recap }) {
   const joke = words.lastYearJoke(recap);
   return (
     <>
-      <Title>Your year in numbers</Title>
+      <Title>Your {words.yearLabel(recap)}</Title>
       <div className="big"><CountUp to={contributions} /></div>
       <h2>{contributions === 1 ? 'contribution' : 'contributions'}</h2>
       {badge && <div className="badge">{badge}</div>}
@@ -130,7 +130,7 @@ function BestMonth({ recap: { top_month: top, month_averages: averages } }: { re
                   {best && tree('pine-lit')}
                 </i>
               )}
-              <b>{month[0]}</b>
+              <b>{month.slice(0, 3)}</b>
             </div>
           );
         })}

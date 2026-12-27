@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Recap } from '../lib/api';
 import * as words from '../lib/words';
+import { otherYear } from '../lib/dates';
 import { Graph } from './Graph';
-import { YearMenu } from './YearMenu';
 
 const GREY = '#8b95a1';
 const MAX_DATES = 6; // the story lists every tied day, but the summary has to fit on one screen
@@ -24,11 +24,12 @@ export function Summary({ recap, onReplay }: { recap: Recap; onReplay: () => voi
   // the story's buttons are gone, so keyboard and screen reader users start from here
   useEffect(() => title.current?.focus(), []);
 
+  const other = otherYear(words.yearOf(recap), user.years, new Date());
   const tied = busiest && busiest.dates.length > 1 ? busiest.dates.length : 0;
   const repoName = repo?.name.split('/')[1] ?? '';
-  const other = 100 - languages.reduce((sum, { percent }) => sum + percent, 0);
+  const rest = 100 - languages.reduce((sum, { percent }) => sum + percent, 0);
   const shares = languages.map(({ name, color, percent }) => ({ name, color: color ?? GREY, percent }));
-  if (other >= 0.5) shares.push({ name: 'Other', color: GREY, percent: other });
+  if (rest >= 0.5) shares.push({ name: 'Other', color: GREY, percent: rest });
 
   return (
     <section className="sum" aria-label="Summary">
@@ -37,9 +38,14 @@ export function Summary({ recap, onReplay }: { recap: Recap; onReplay: () => voi
           <img src="/mascot/mascot-happy.webp" alt="" />
           <div>
             <h1 ref={title} tabIndex={-1}>@{user.login}, {words.yearLabel(recap)}</h1>
-            <small>Updated {words.ago(recap.updated_at, new Date())}</small>
+            <small>
+              Updated {words.ago(recap.updated_at, new Date())}
+              {other && <> · <Link href={`/u/${user.login}/${other}`} prefetch={false}>See {other}</Link></>}
+            </small>
           </div>
-          <YearMenu name={user.login} year={words.yearOf(recap)} years={user.years} />
+          <button className="icon" aria-label="Replay" title="Replay" onClick={onReplay}>
+            <svg className="line-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4v4h4M4.3 8A6.5 6.5 0 1 1 3.5 11" /></svg>
+          </button>
         </div>
         <div className="grid">
           <div className="hero wide">
@@ -86,14 +92,6 @@ export function Summary({ recap, onReplay }: { recap: Recap; onReplay: () => voi
               </div>
             </Card>
           )}
-        </div>
-        <div className="row">
-          <button className="go" onClick={onReplay}>
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4v4h4M4.3 8A6.5 6.5 0 1 1 3.5 11" /></svg>Replay
-          </button>
-          <Link className="go" href="/">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9l7-6 7 6v8H3zM8 17v-5h4v5" /></svg>Home
-          </Link>
         </div>
         <small className="legal">An independent project, not affiliated with GitHub or Git</small>
       </div>
