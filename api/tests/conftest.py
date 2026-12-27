@@ -1,10 +1,27 @@
 from collections.abc import Iterator
+from threading import RLock
+from typing import Any
 
 import pytest
 from moto import mock_aws
+from moto.dynamodb.models import DynamoDBBackend
 
 from app import db
 from local import TABLE, create_table
+
+
+@pytest.fixture(autouse=True)
+def one_write_at_a_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    # real dynamodb checks and writes in one step, but moto lets two threads pass the same check
+    lock = RLock()
+    for name in ("put_item", "update_item", "delete_item"):
+        write = getattr(DynamoDBBackend, name)
+
+        def locked(*args: Any, write: Any = write, **kwargs: Any) -> Any:
+            with lock:
+                return write(*args, **kwargs)
+
+        monkeypatch.setattr(DynamoDBBackend, name, locked)
 
 
 @pytest.fixture(autouse=True)
