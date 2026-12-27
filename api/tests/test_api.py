@@ -1,13 +1,16 @@
+import time
 from collections.abc import Callable
 from datetime import date
 from typing import Any
 
+import boto3
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from app import cache
 from app.main import app, get_today
+from local import TABLE
 from tests.test_recap import make_collection, make_days
 
 client = TestClient(app)
@@ -180,13 +183,21 @@ def test_january_and_the_whole_year_are_cached_separately(fake_github: FakeGitHu
     assert (year["end"], january["end"]) == ("2026-12-26", "2026-01-31")
 
 
-def test_failures_are_not_cached(fake_github: FakeGitHub) -> None:
+def test_failures_are_not_cached(fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
     fake_github.reply = lambda sent: (
         recap_reply(sent) if "contributionYears" in sent["query"] else httpx.Response(502)
     )
     assert client.get("/users/someone/recap").status_code == 502
     fake_github.reply = recap_reply
+    later = time.time() + cache.PAUSE_SECONDS
+    monkeypatch.setattr(time, "time", lambda: later)
     assert client.get("/users/someone/recap").status_code == 200
+
+
+def test_database_failure_does_not_reach_github(fake_github: FakeGitHub) -> None:
+    boto3.client("dynamodb").delete_table(TableName=TABLE)
+    assert client.get("/users/someone/recap").status_code == 503
+    assert fake_github.sent == []
 
 
 def test_slow_fetch_elsewhere_asks_to_try_again(

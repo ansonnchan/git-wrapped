@@ -1,6 +1,7 @@
 from datetime import UTC, date, datetime
 from typing import Annotated, Any
 
+from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import Depends, FastAPI, HTTPException, Path, Request
 from fastapi.responses import JSONResponse
 
@@ -48,6 +49,18 @@ def still_fetching(request: Request, error: cache.StillFetching) -> JSONResponse
     return JSONResponse({"detail": "still getting this recap, try again soon"}, 503, {"Retry-After": "5"})
 
 
+# without the database there is no lock or cache, so do not fall back to calling github directly
+@app.exception_handler(BotoCoreError)
+@app.exception_handler(ClientError)
+def database_failed(request: Request, error: Exception) -> JSONResponse:
+    print(f"DynamoDB failed: {type(error).__name__}")
+    return JSONResponse({"detail": "something went wrong, try again soon"}, 503, {"Retry-After": "5"})
+
+
+def now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
 def get_user(username: str) -> dict[str, Any]:
     return cache.get_or_fetch(f"user#{username.lower()}", cache.DAY, lambda: github.fetch_user(username))
 
@@ -59,6 +72,7 @@ def recap(username: Username, period: RequestedPeriod, today: Today) -> dict[str
     def fetch() -> dict[str, Any]:
         data = github.fetch_recap(user["id"], period)
         result = build_recap(data["current"], data["previous"], period)
+        result["updated_at"] = now()
         result["nearest_active_year"] = None
         if period.month is None and result["totals"]["contributions"] == 0:
             result["nearest_active_year"] = github.fetch_nearest_active_year(
@@ -77,5 +91,5 @@ def activity(username: Username, period: RequestedPeriod, today: Today) -> dict[
     return cache.get_or_fetch(
         f"activity#{user['id']}#{period.name}",
         cache.lifetime(period, today),
-        lambda: build_activity(github.fetch_activity(user["id"], period), period),
+        lambda: {**build_activity(github.fetch_activity(user["id"], period), period), "updated_at": now()},
     )

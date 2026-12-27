@@ -7,6 +7,7 @@ import pytest
 
 from app import cache
 from app.cache import DAY, HOUR, LOCK_SECONDS, StillFetching, get_or_fetch, lifetime, take_lock
+from app.github import GitHubError, UserNotFound
 from app.recap import get_period
 
 
@@ -83,10 +84,80 @@ def test_value_saved_just_before_taking_the_lock_is_used(monkeypatch: pytest.Mon
     assert get_or_fetch("key", HOUR, lambda: "ours") == "theirs"
 
 
-def test_failed_fetch_frees_the_lock() -> None:
+class Clock:
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.now = time.time()
+        monkeypatch.setattr(time, "time", lambda: self.now)
+
+
+def fail() -> str:
+    raise GitHubError("down")
+
+
+def never() -> str:
+    raise AssertionError("should not fetch")
+
+
+def test_failure_pauses_before_retrying(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = Clock(monkeypatch)
+    with pytest.raises(GitHubError, match="down"):
+        get_or_fetch("key", HOUR, fail)
+    with pytest.raises(GitHubError, match="not retrying"):
+        get_or_fetch("key", HOUR, never)
+    clock.now += cache.PAUSE_SECONDS
+    assert get_or_fetch("key", HOUR, lambda: "worked") == "worked"
+
+
+def test_failure_shows_the_old_value(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = Clock(monkeypatch)
+    get_or_fetch("key", HOUR, lambda: "old")
+    clock.now += HOUR
+    assert get_or_fetch("key", HOUR, fail) == "old"
+    assert get_or_fetch("key", HOUR, never) == "old"
+    clock.now += cache.PAUSE_SECONDS
+    assert get_or_fetch("key", HOUR, lambda: "new") == "new"
+
+
+def test_old_value_is_shown_while_another_request_fetches(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = Clock(monkeypatch)
+    get_or_fetch("key", HOUR, lambda: "old")
+    clock.now += HOUR
+    assert take_lock(f"{cache.VERSION}#key")
+    assert get_or_fetch("key", HOUR, never) == "old"
+
+
+def test_our_own_bugs_also_pause() -> None:
+    # otherwise every visitor would repeat the same failing fetch
     with pytest.raises(ZeroDivisionError):
         get_or_fetch("key", HOUR, lambda: 1 / 0)
-    assert get_or_fetch("key", HOUR, lambda: "worked") == "worked"
+    with pytest.raises(GitHubError):
+        get_or_fetch("key", HOUR, never)
+
+
+def test_unknown_users_are_remembered_for_a_while(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = Clock(monkeypatch)
+
+    def missing() -> str:
+        raise UserNotFound
+
+    for fetch in (missing, never):
+        with pytest.raises(UserNotFound):
+            get_or_fetch("key", HOUR, fetch)
+    clock.now += cache.NOT_FOUND_SECONDS
+    assert get_or_fetch("key", HOUR, lambda: "just joined") == "just joined"
+
+
+def test_deleted_account_replaces_the_old_value(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = Clock(monkeypatch)
+    get_or_fetch("key", HOUR, lambda: "old")
+    clock.now += HOUR
+
+    def missing() -> str:
+        raise UserNotFound
+
+    for fetch in (missing, never):
+        with pytest.raises(UserNotFound):
+            get_or_fetch("key", HOUR, fetch)
 
 
 def test_waiting_gives_up(monkeypatch: pytest.MonkeyPatch) -> None:

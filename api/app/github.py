@@ -73,7 +73,7 @@ def query_user(query: str, **variables: str) -> dict[str, Any]:
             "https://api.github.com/graphql",
             json={"query": query, "variables": variables},
             headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"},
-            timeout=20,
+            timeout=12,  # github gives up on a query after 10
         )
         response.raise_for_status()
         body = response.json()
