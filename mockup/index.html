@@ -98,11 +98,13 @@ form .go{text-decoration-color:transparent}
 .slide{flex:1;display:grid;align-content:center;justify-items:center;gap:clamp(14px,3vh,30px);padding:8px max(22px,9vw) 48px;text-align:center;position:relative;z-index:2;pointer-events:none}
 .slide .go{pointer-events:auto}
 .slide>*{animation:up .8s cubic-bezier(.2,.7,.2,1) backwards}
-.slide>:nth-child(2){animation-delay:.2s}.slide>:nth-child(3){animation-delay:.45s}.slide>:nth-child(4){animation-delay:.7s}
+.slide>:nth-child(2){animation-delay:.2s}.slide>:nth-child(3){animation-delay:.45s}.slide>:nth-child(n+4){animation-delay:.7s}
 @keyframes up{from{opacity:0;transform:translateY(16px)}}
 .slide h2{font-size:clamp(28px,4.2vw,46px);max-width:20ch}
 .slide p{font-size:clamp(17px,1.7vw,20px);max-width:38ch;opacity:.92}
 .big{font-size:clamp(84px,17vw,200px);line-height:1;letter-spacing:-.03em}
+.big.word{font-size:clamp(48px,10.5vw,132px)}
+.slide .title{font-size:clamp(16px,1.5vw,18px);opacity:.8}
 .slide img{width:clamp(150px,32vh,290px)}
 .nums{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:clamp(18px,4vh,40px) clamp(24px,7vw,96px)}
 .num{font-size:clamp(40px,6.4vw,74px);display:block}
@@ -205,18 +207,21 @@ function graph(levels){
 
 let quip=6;
 const night=['#22334a','#f8ecd8'],pine=['#1f3a38','#f8ecd8'],berry=['#74272f','#f8ecd8'],snowy=['#dde5ec','#22334a'],peach=['#ecc9a8','#33271f'];
+const title=t=>`<p class="title">${t}</p>`;
 // colours, seconds on screen, content
 const slides=[
  [night,4,()=>`${img('main')}<h2>We counted. You're welcome.</h2><p>${R.user.login}, 2026 so far</p>`],
- [berry,5,()=>`<div class="big" data-count="${T.contributions}">${n(T.contributions)}</div><h2>contributions</h2><p>By this day last year, it was ${P.contributions}.</p>`],
- [snowy,6,()=>`<div class="nums">${[['commits',T.commits],['pull requests',T.pull_requests],['issues',T.issues],['reviews',T.reviews]].map(([k,v])=>`<div><span class="num" data-count="${v}">${n(v)}</span>${k}</div>`).join('')}</div><p>Another ${n(T.private)} were private. We didn't ask.</p>`],
- [pine,7,()=>`<h2>You showed up on ${R.active_days} days</h2>${graph(['#ffffff14','#4f7a70','#86ac8b','#d3c48e','#ffc67d'])}<p>${R.longest_streak} of them in a row.</p>`],
- [night,5,()=>`<h2>${day(R.busiest_days.dates[0])}</h2><div class="big" data-count="${R.busiest_days.count}">${R.busiest_days.count}</div><p>contributions in one day. A Saturday, naturally.</p>`],
- [snowy,7,()=>`<h2>${R.top_month.name} was your month</h2><div class="months" role="img" aria-label="Average contributions a day by month">${months.map(([m,v],i)=>`<div class="${m===R.top_month.name?'best':''}">${v}<i style="height:${v/R.top_month.average*80}%;animation-delay:${.4+i*.06}s"></i>${m[0]}</div>`).join('')}</div><p>Average contributions a day</p>`],
- [peach,6,()=>`<h2>Mostly ${R.languages[0].name}</h2><div class="langs">${R.languages.map((l,i)=>`<div><span>${l.name}</span><span>${l.percent}%</span><i style="width:${l.percent/R.languages[0].percent*100}%;animation-delay:${.4+i*.12}s"></i></div>`).join('')}</div>`],
- [pine,5,()=>`<p>Out of ${T.repos_with_commits} repos, the favourite was</p><div class="big" style="font-size:clamp(48px,10.5vw,132px)">${repo}</div><p>${R.top_repo.commits} commits. The others noticed.</p>`],
+ [berry,5,()=>`${title('Your year in numbers')}<div class="big" data-count="${T.contributions}">${n(T.contributions)}</div><h2>contributions</h2><p>By this day last year, it was ${P.contributions}.</p>`],
+ [snowy,6,()=>`${title('What it was made of')}<div class="nums">${[['commits',T.commits],['pull requests',T.pull_requests],['issues',T.issues],['reviews',T.reviews]].map(([k,v])=>`<div><span class="num" data-count="${v}">${n(v)}</span>${k}</div>`).join('')}</div><p>Another ${n(T.private)} were private. We didn't ask.</p>`],
+ [pine,7,()=>`${title('Days you showed up')}<h2>${R.active_days} days</h2>${graph(['#ffffff14','#4f7a70','#86ac8b','#d3c48e','#ffc67d'])}<p>Out of ${R.days.length} so far.</p>`],
+ [peach,5,()=>`${title('Longest streak')}<div class="big" data-count="${R.longest_streak}">${R.longest_streak}</div><h2>days in a row</h2><p>Weekends included.</p>`],
+ [night,5,()=>`${title('Your biggest day')}<h2>${day(R.busiest_days.dates[0])}</h2><div class="big" data-count="${R.busiest_days.count}">${R.busiest_days.count}</div><p>contributions in one day. A Saturday, naturally.</p>`],
+ [berry,5,()=>`${title('Your usual busiest day')}<div class="big word">${R.top_weekday.name}</div><p>${R.top_weekday.average} contributions on average. Weekends are for resting, allegedly.</p>`],
+ [snowy,7,()=>`${title('Your best month')}<h2>${R.top_month.name}</h2><div class="months" role="img" aria-label="Average contributions a day by month">${months.map(([m,v],i)=>`<div class="${m===R.top_month.name?'best':''}">${v}<i style="height:${v/R.top_month.average*80}%;animation-delay:${.4+i*.06}s"></i>${m[0]}</div>`).join('')}</div><p>Average contributions a day</p>`],
+ [peach,6,()=>`${title('What you wrote most')}<h2>${R.languages[0].name}</h2><div class="langs">${R.languages.map((l,i)=>`<div><span>${l.name}</span><span>${l.percent}%</span><i style="width:${l.percent/R.languages[0].percent*100}%;animation-delay:${.4+i*.12}s"></i></div>`).join('')}</div>`],
+ [pine,5,()=>`${title('Your favourite repo')}<div class="big word">${repo}</div><p>${R.top_repo.commits} commits, out of ${T.repos_with_commits} repos. The others noticed.</p>`],
  [berry,8,()=>`<h2 class="say" aria-live="polite">${R.comparisons[quip].text}</h2><p>${R.comparisons[quip].note}</p><button class="go" id="another">Another one</button>`],
- [night,5,()=>`<div class="nums" style="--n:3">${[['merged',A.pull_requests.states.merged],['reviews',A.reviews.total],['stars given',A.stars.count]].map(([k,v])=>`<div><span class="num" data-count="${v}">${v}</span>${k}</div>`).join('')}</div><p>${A.pull_requests.states.merged} of your latest ${A.pull_requests.counted} pull requests were merged.</p>`],
+ [night,5,()=>`${title('How it landed')}<div class="nums" style="--n:3">${[['merged',A.pull_requests.states.merged],['reviews',A.reviews.total],['stars given',A.stars.count]].map(([k,v])=>`<div><span class="num" data-count="${v}">${v}</span>${k}</div>`).join('')}</div><p>${A.pull_requests.states.merged} of your latest ${A.pull_requests.counted} pull requests were merged.</p>`],
  [peach,5,()=>`${img('happy')}<h2>Turns out, the little things add up.</h2>`],
 ];
 
