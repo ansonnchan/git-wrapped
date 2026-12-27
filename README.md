@@ -21,7 +21,8 @@ A recap includes:
 
 - **Calendar year** is the main view, such as "2026 Wrapped". An unfinished year shows as "2027 so far". During January the site opens on last year, since the new one is nearly empty.
 - **Calendar month** is the second view and gives people a reason to come back.
-- **Year picker:** choose any year in which the user has GitHub contributions. GitHub's list can include empty years, so hide those.
+- **Year picker:** choose any year since the user joined GitHub, or earlier if they have older commits. An empty year shows a playful message and a link to the nearest active year.
+- **Empty years:** hidden private work also looks empty, so say "No public contributions found" and keep the joke gentle, such as "Your GitHub was feeling a little shy." From phase 1B, invite the user to sign in to include private work. Only a signed-in user gets the harsher lines, such as "A remarkably productive year of doing absolutely nothing."
 - Rankings start with 2026. Earlier years show the full recap without them, since ranking them would mean crawling those years for the whole sample.
 - An unfinished period is compared with the same number of days in the previous one.
 - Periods start and end in UTC.
@@ -99,7 +100,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 | DynamoDB record | Key | Contents |
 | --- | --- | --- |
 | Recap cache | GitHub ID, period, start date | Stats, personality, roast, prompt version, expiry |
-| Username lookup | Lowercase username | GitHub ID, avatar, years with contributions, expiry |
+| Username lookup | Lowercase username | GitHub ID, avatar, expiry |
 | Shared recap | Random share ID | Snapshot the user chose to share |
 | Fetch lock | Lowercase username, period, start date | Short expiry |
 | Rate limits and quota | Visitor or global key | Remaining allowance, last refill |
