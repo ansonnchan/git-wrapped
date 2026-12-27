@@ -65,9 +65,11 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 | Visitor | Random anonymous ID | First seen date, used to count people |
 | Percentiles | Metric, period, start date | Percentile breakpoints and sample size |
 
-- **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. A period keeps the 1 hour expiry until 2 days after it ends, so late contributions are not missed for a month. Shared recaps stay until the user removes them or the project shuts down. An expired recap is simply fetched from GitHub again. DynamoDB deletes expired items late, so check the expiry time on every read. Username lookups last 1 day, so a renamed account or a new year shows up quickly.
+- **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. A period keeps the 1 hour expiry until 2 days after it ends, so late contributions are not missed for a month. Shared recaps stay until the user removes them or the project shuts down. An expired recap is fetched from GitHub again. DynamoDB deletes old items late, so check the expiry time on every read. Username lookups last 1 day, so a renamed account or a new year shows up quickly.
 - **Coalescing:** a conditional write takes the fetch lock, so simultaneous requests for one recap cause a single GitHub fetch.
-- **Fallback:** show stale data if GitHub fails, and wait 30 seconds before trying that recap again. Remember unknown usernames for 10 minutes.
+- **Fallback:** show stale data if GitHub fails, and wait 30 seconds before trying that recap again. Expired data is kept for 7 more days for this, and each recap says when it was last updated. Remember unknown usernames for 10 minutes.
+- **While refreshing:** if an expired recap is already being fetched, show the old one instead of making others wait.
+- **Database down:** return an error instead of calling GitHub directly, since the cache and lock are what protect GitHub's limits.
 - **Quota pause:** stop new fetches for everyone when GitHub's allowance runs low or it asks us to slow down. Cached recaps keep working.
 
 ## Privacy and security
