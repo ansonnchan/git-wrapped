@@ -16,13 +16,12 @@ h1,h2,.big,.num{font-family:'Young Serif',Georgia,serif;font-weight:400;line-hei
 p{margin:0;text-wrap:balance}
 button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px;border-radius:4px}
-img{display:block}
+img{display:block;pointer-events:none;user-select:none}
 #stage{position:absolute;inset:0;overflow:hidden;transition:background .7s,color .5s}
-/* the one button style: words and an arrow */
-.go{min-height:46px;padding:0 4px;border:0;background:none;color:inherit;font:400 17px 'Young Serif',Georgia,serif;white-space:nowrap;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
-.go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
-.go:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
-.go:hover svg{transform:translateX(4px)}
+/* the one button style: just words */
+.go{min-height:46px;padding:0 4px;border:0;background:none;color:inherit;font:400 17px 'Young Serif',Georgia,serif;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;text-decoration:underline 1px;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:7px;transition:text-decoration-color .2s}
+form .go{text-decoration-color:transparent}
+.go:hover{text-decoration-color:currentColor}
 .row{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:center;justify-content:center;position:relative;z-index:2}
 .grain{position:absolute;inset:0;pointer-events:none;opacity:.045;mix-blend-mode:overlay}
 
@@ -61,8 +60,11 @@ img{display:block}
 
 .hello{animation:rise .45s ease-out backwards}
 .hello.note h1{font-size:clamp(34px,4.6vw,54px);line-height:1.1;max-width:17ch}
-.hello.note p{margin-bottom:clamp(10px,2vh,18px)}
+.hello.note p{max-width:46ch;margin-bottom:clamp(10px,2vh,18px)}
 @keyframes rise{from{opacity:0}}
+.dots i{font-style:normal;animation:dot 1.8s infinite}
+.dots i:nth-child(2){animation-delay:.3s}.dots i:nth-child(3){animation-delay:.6s}
+@keyframes dot{0%,15%{opacity:0}35%,85%{opacity:1}100%{opacity:0}}
 
 /* slides: plain colours taken from the scene */
 .story{position:absolute;inset:0;display:flex;flex-direction:column}
@@ -155,8 +157,7 @@ const n=x=>x.toLocaleString('en-US'),T=R.totals,P=R.previous_totals;
 const img=(m,alt='')=>`<img src="../public/mascot/mascot-${m==='main'?'large':m}.png" alt="${alt}">`;
 const day=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',timeZone:'UTC'});
 const months=Object.entries(R.month_averages),repo=R.top_repo.name.split('/')[1];
-const arrow='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M9 3l5 5-5 5"/></svg>';
-const link=(to,t)=>`<a class="go" href="#${to}">${t} ${arrow}</a>`;
+const link=(to,t)=>`<a class="go" href="#${to}">${t}</a>`;
 const grain=(()=>{const g=document.createElement('canvas');g.width=g.height=160;const c=g.getContext('2d'),d=c.createImageData(160,160);
   for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=Math.random()*255;d.data[i+3]=255}
   c.putImageData(d,0,0);return `<div class="grain" style="background-image:url(${g.toDataURL()})"></div>`})();
@@ -190,7 +191,7 @@ const slides=[
  [snowy,7,()=>`<h2>${R.top_month.name} was your month</h2><div class="months" role="img" aria-label="Average contributions a day by month">${months.map(([m,v],i)=>`<div class="${m===R.top_month.name?'best':''}">${v}<i style="height:${v/R.top_month.average*80}%;animation-delay:${.4+i*.06}s"></i>${m[0]}</div>`).join('')}</div><p>Average contributions a day</p>`],
  [peach,6,()=>`<h2>Mostly ${R.languages[0].name}</h2><div class="langs">${R.languages.map((l,i)=>`<div><span>${l.name}</span><span>${l.percent}%</span><i style="width:${l.percent/R.languages[0].percent*100}%;animation-delay:${.4+i*.12}s"></i></div>`).join('')}</div>`],
  [pine,5,()=>`<p>Out of ${T.repos_with_commits} repos, the favourite was</p><div class="big" style="font-size:clamp(48px,10.5vw,132px)">${repo}</div><p>${R.top_repo.commits} commits. The others noticed.</p>`],
- [berry,8,()=>`<h2 class="say" aria-live="polite">${R.comparisons[quip].text}</h2><p>${R.comparisons[quip].note}</p><button class="go" id="another">Another one ${arrow}</button>`],
+ [berry,8,()=>`<h2 class="say" aria-live="polite">${R.comparisons[quip].text}</h2><p>${R.comparisons[quip].note}</p><button class="go" id="another">Another one</button>`],
  [night,5,()=>`<div class="nums" style="--n:3">${[['merged',A.pull_requests.states.merged],['reviews',A.reviews.total],['stars given',A.stars.count]].map(([k,v])=>`<div><span class="num" data-count="${v}">${v}</span>${k}</div>`).join('')}</div><p>${A.pull_requests.states.merged} of your latest ${A.pull_requests.counted} pull requests were merged.</p>`],
  [peach,5,()=>`${img('happy')}<h2>Turns out, the little things add up.</h2>`],
 ];
@@ -229,8 +230,9 @@ function clearing(far){
   }
   return w.querySelector('.words');
 }
-const say=(mood,title,text,extra='',cls='note')=>()=>{clearing(false).innerHTML=`<div class="hello ${cls}"><h1>${title}</h1><p>${text}</p>${extra}<div class="him"><i></i>${img(mood)}</div><small>An independent project, not affiliated with GitHub or Git</small></div>`};
-const form=`<form><label><span>@</span><input id="user" aria-label="GitHub username" placeholder="github-username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="39"></label><button class="go">Let's see ${arrow}</button></form>`;
+let who='ansonnchan';
+const say=(mood,title,text,extra='',cls='note')=>()=>{clearing(false).innerHTML=`<div class="hello ${cls}"><h1>${title}</h1><p>${text.replace('@who','@'+who)}</p>${extra}<div class="him"><i></i>${img(mood)}</div><small>An independent project, not affiliated with GitHub or Git</small></div>`};
+const form=go=>`<form><label><span>@</span><input id="user" aria-label="GitHub username" placeholder="github-username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="39"></label><button class="go">${go}</button></form>`;
 const links=(...l)=>`<div class="row">${l.map(([to,t])=>link(to,t)).join('')}</div>`;
 
 function summary(){
@@ -300,15 +302,15 @@ function snow(canvas){
 }
 
 const screens={
- home:['Home',say('main','Git Wrapped','A year well spent. Probably.',form,'')],
- loading:['Loading',say('deadpan','Counting.','Asking GitHub about @ansonnchan')],
+ home:['Home',say('main','Git Wrapped','A year well spent. Probably.',form('Let\'s see'),'')],
+ loading:['Loading',say('deadpan','Hold on.','Gathering 365 days of code for @who<span class="dots"><i>.</i><i>.</i><i>.</i></span>')],
  recap:['Recap',()=>{at=0;paused=false;story()}],
  summary:['Summary',summary],
- empty:['Empty year',say('deadpan','Your GitHub was feeling a little shy','No public contributions found for 2024.',links(['recap','See 2025'],['summary','Another year']))],
- unknown:['Unknown user',say('puzzled','Never heard of them','GitHub has no user called @ansonchann.',form)],
- limit:['Too many lookups',say('angry','Easy there','You\u2019ve opened a lot of new recaps. Try again in a minute.',links(['recap','Try again']))],
- busy:['Busy',say('deadpan','There\u2019s a queue','A lot of people are looking back right now. Try again in a minute.',links(['recap','Try again']))],
- down:['GitHub down',say('angry','GitHub isn\u2019t answering','We asked nicely. Try again in a bit.',links(['recap','Try again']))],
+ empty:['Empty year',say('deadpan','Your GitHub was feeling a little shy','no public contributions found for 2024. touching grass, or private repos? (knowing you, it\u2019s probably the latter)',links(['recap','Peek at 2025'],['summary','Another year']))],
+ unknown:['Unknown user',say('puzzled','Who?','couldn\u2019t find @who anywhere.',form('Look again'))],
+ limit:['Too many lookups',say('angry','Slow down there...','i\u2019m one guy in a snowstorm. give it a minute.',links(['recap','Okay, retry']))],
+ busy:['Busy',say('deadpan','You\u2019re in the queue...','don\u2019t worry, it\u2019s BFS. you\u2019ll get visited eventually.',links(['recap','Am I next?']))],
+ down:['GitHub down',say('angry','GitHub\u2019s taking a s(n)ow day...','we\u2019ve asked very nicely, but might need to wait.',links(['recap','Knock again']))],
 };
 dev.querySelector('nav').innerHTML=Object.entries(screens).map(([k,[t]])=>`<a href="#${k}">${t}</a>`).join('');
 let wait;
@@ -320,7 +322,7 @@ function show(){
   if(k==='loading')wait=setTimeout(()=>location.hash='recap',3000);
 }
 addEventListener('hashchange',show);
-stage.addEventListener('submit',e=>{e.preventDefault();location.hash='loading'});
+stage.addEventListener('submit',e=>{e.preventDefault();const v=stage.querySelector('#user').value.replace(/[^a-z0-9-]/gi,'');if(v)who=v;location.hash='loading'});
 addEventListener('keydown',e=>{
   if(!stage.querySelector('.story'))return;
   if(e.key==='ArrowRight')move(1);else if(e.key==='ArrowLeft')move(-1);
