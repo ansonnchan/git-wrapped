@@ -8,12 +8,14 @@ import { slidesFor } from './slides';
 // a clicked button would otherwise stay selected, and the next key press would outline or press it
 const keepFocus = (event: MouseEvent) => event.preventDefault();
 
+const picture = (pose: string) => `/mascot/mascot-${pose}.webp`;
+
 /** The recap as a phone-shaped card over the clearing, one slide after another. */
 export function Story({ recap, replay, onEnd }: { recap: Recap; replay: number; onEnd: () => void }) {
   const slides = slidesFor(recap, replay);
   const [at, setAt] = useState(0);
   const [paused, setPaused] = useState(false);
-  const { seconds, mood, place, body } = slides[at];
+  const { seconds, pose, place, body } = slides[at];
 
   function move(by: number) {
     if (at + by >= slides.length) onEnd();
@@ -31,6 +33,11 @@ export function Story({ recap, replay, onEnd }: { recap: Recap; replay: number; 
     return () => removeEventListener('keydown', listen);
   }, []);
 
+  // load every pose early, so he is there as soon as his card opens
+  useEffect(() => {
+    for (const { pose } of slidesFor(recap, 0)) new Image().src = picture(pose);
+  }, [recap]);
+
   return (
     <section
       className={paused ? 'story paused' : 'story'}
@@ -46,7 +53,7 @@ export function Story({ recap, replay, onEnd }: { recap: Recap; replay: number; 
         </button>
       </div>
       <div className="deck" key={at}>
-        <div className={`pal by-${place}`}><img src={`/mascot/mascot-${mood}.webp`} alt="" /></div>
+        <div className={`pal by-${place}`}><img src={picture(pose)} alt="" /></div>
         <div className="card">
           <div className="bars" aria-hidden="true">
             {slides.map(({ name }, i) => (

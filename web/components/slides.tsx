@@ -6,11 +6,13 @@ import { CountUp } from './CountUp';
 import { Graph } from './Graph';
 import type { Mood } from './Mascot';
 
+type Pose = Mood | 'sitting' | 'peeking' | 'mug' | 'party' | 'arms' | 'gopher';
+
 export type Slide = {
   name: string;
   seconds: number;
-  mood: Mood;
-  place: 'left' | 'right' | 'peek'; // where the mascot stands around the card
+  pose: Pose;
+  place: 'left' | 'right' | 'peek' | 'lean'; // where the mascot is around the card
   body: ReactNode;
 };
 
@@ -205,21 +207,25 @@ function Comparison({ text, note }: { text: string; note: string }) {
 export function slidesFor(recap: Recap, replay: number): Slide[] {
   const { totals, comparisons, languages } = recap;
   const slides: Slide[] = [
-    { name: 'totals', seconds: 4, mood: 'deadpan', place: 'left', body: <Totals recap={recap} /> },
-    { name: 'made-of', seconds: 4, mood: 'deadpan', place: 'peek', body: <MadeOf recap={recap} /> },
-    { name: 'active', seconds: 4.5, mood: 'happy', place: 'right', body: <ActiveDays recap={recap} /> },
-    { name: 'busiest', seconds: 4.5, mood: 'puzzled', place: 'left', body: <BusiestDays recap={recap} /> },
-    { name: 'month', seconds: 4, mood: 'happy', place: 'peek', body: <BestMonth recap={recap} /> },
+    { name: 'totals', seconds: 4, pose: 'sitting', place: 'left', body: <Totals recap={recap} /> },
+    { name: 'made-of', seconds: 4, pose: 'peeking', place: 'lean', body: <MadeOf recap={recap} /> },
+    { name: 'active', seconds: 4.5, pose: 'mug', place: 'right', body: <ActiveDays recap={recap} /> },
+    { name: 'busiest', seconds: 4.5, pose: 'party', place: 'left', body: <BusiestDays recap={recap} /> },
+    { name: 'month', seconds: 4, pose: 'happy', place: 'peek', body: <BestMonth recap={recap} /> },
   ];
   if (totals.repos_with_commits || totals.repos_created) {
-    slides.push({ name: 'repos', seconds: 4.5, mood: 'deadpan', place: 'right', body: <Repos recap={recap} /> });
+    slides.push({ name: 'repos', seconds: 4.5, pose: 'arms', place: 'right', body: <Repos recap={recap} /> });
   }
   if (languages.length) {
-    slides.push({ name: 'languages', seconds: 4, mood: 'large', place: 'peek', body: <Languages recap={recap} /> });
+    const go = languages[0].name === 'Go';
+    slides.push({
+      name: 'languages', seconds: 4, pose: go ? 'gopher' : 'large', place: go ? 'lean' : 'peek',
+      body: <Languages recap={recap} />,
+    });
   }
   if (comparisons.length) {
     slides.push({
-      name: 'comparison', seconds: 5, mood: 'puzzled', place: 'right',
+      name: 'comparison', seconds: 5, pose: 'puzzled', place: 'right',
       body: <Comparison {...comparisons[replay % comparisons.length]} />,
     });
   }
