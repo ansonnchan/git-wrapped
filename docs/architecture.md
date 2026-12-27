@@ -62,7 +62,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 | Shared recap | Random share ID | Snapshot the user chose to share |
 | Fetch lock | Same key as the record being fetched | Short expiry |
 | Quota pause | One global key | Expiry |
-| Visitor limits | Visitor key | Remaining allowance, last refill |
+| Visitor limits | Hashed IP address | When their allowance is full again |
 | Visitor | Random anonymous ID | First seen date, used to count people |
 | Percentiles | Metric, period, start date | Percentile breakpoints and sample size |
 
@@ -72,6 +72,8 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 - **While refreshing:** if an expired recap is already being fetched, show the old one instead of making others wait.
 - **Database down:** return an error instead of calling GitHub directly, since the cache and lock are what protect GitHub's limits.
 - **Quota pause:** stop new fetches for everyone when GitHub refuses a request or fewer than 100 points are left. Wait as long as GitHub says, or at least a minute. Cached recaps keep working.
+- **Visitor limits:** each visitor gets 30 new fetches, refilled at one a minute. A first look at someone takes up to 3. Cached recaps are free. Visitors are told apart by IP address, so people on one shared network share an allowance.
+- **Logs:** one line per request with the route, status, time, cache result and GitHub calls, but no usernames or addresses.
 
 ## Privacy and security
 
@@ -80,5 +82,6 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 - Never put private results in the public cache. Save them only if the user chooses to share.
 - Keep server secrets out of the browser and the repo.
 - Read public data with a GitHub token that has no scopes, so it cannot see private repos.
+- Accept requests only from our website, using a shared secret. This also makes the visitor address it sends trustworthy.
 - Validate usernames and pass them as GraphQL variables.
 - Let people remove their cached recap and opt out of the benchmark.
