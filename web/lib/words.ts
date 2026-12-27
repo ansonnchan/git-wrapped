@@ -66,3 +66,22 @@ export function createdLine(recap: Recap) {
   if (created === 1) return `${started} It’s still empty.`;
   return `${started} ${atLeast}${number(empty)} ${empty === 1 ? 'is' : 'are'} still empty.`;
 }
+
+export const perDayShort = (average: number) => (average ? `${average} a day` : '<0.1 a day');
+
+/** Such as "up from 44 by this day last year", for the summary. */
+export function changeLine(recap: Recap) {
+  const now = recap.totals.contributions;
+  const before = recap.previous_totals.contributions;
+  const when = recap.finished ? 'the year before' : 'by this day last year';
+  if (now === before) return `the same as ${recap.finished ? when : 'this day last year'}`;
+  return `${now > before ? 'up' : 'down'} from ${number(before)} ${when}`;
+}
+
+export function ago(time: string, now: Date) {
+  const minutes = Math.floor((now.getTime() - new Date(time).getTime()) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${count(minutes, 'minute')} ago`;
+  if (minutes < 60 * 24) return `${count(Math.floor(minutes / 60), 'hour')} ago`;
+  return `${count(Math.floor(minutes / 60 / 24), 'day')} ago`;
+}

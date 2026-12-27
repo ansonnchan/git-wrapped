@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Recap, Totals } from './api.ts';
-import { changeBadge, changeFrom, createdLine, lastYearJoke, lastYearLine, madeOfLine, streakLine, weekdayLine } from './words.ts';
+import { ago, changeBadge, changeFrom, changeLine, createdLine, lastYearJoke, lastYearLine, madeOfLine, streakLine, weekdayLine } from './words.ts';
 
 const none: Totals = {
   contributions: 0, commits: 0, pull_requests: 0, issues: 0, reviews: 0, private: 0, repos_with_commits: 0, repos_created: 0,
@@ -64,4 +64,21 @@ test('repos created and still empty', () => {
   assert.equal(line(4, 2, true), 'You started 4 in 2026. 2 are still empty.');
   assert.equal(line(140, 9), 'You started 140 this year. At least 9 are still empty.');
   assert.equal(line(140, 0), 'You started 140 this year.');
+});
+
+test('the summary compares with last year', () => {
+  const line = (now: number, before: number, finished = false) =>
+    changeLine(recap({ totals: { contributions: now }, previous_totals: { contributions: before }, finished }));
+  assert.equal(line(2019, 44), 'up from 44 by this day last year');
+  assert.equal(line(3, 1200, true), 'down from 1,200 the year before');
+  assert.equal(line(7, 7), 'the same as this day last year');
+});
+
+test('how long ago a recap was updated', () => {
+  const now = new Date('2026-12-27T12:00:00Z');
+  assert.equal(ago('2026-12-27T11:59:30+00:00', now), 'just now');
+  assert.equal(ago('2026-12-27T12:00:05+00:00', now), 'just now'); // clocks can disagree
+  assert.equal(ago('2026-12-27T11:59:00+00:00', now), '1 minute ago');
+  assert.equal(ago('2026-12-27T09:01:00+00:00', now), '2 hours ago');
+  assert.equal(ago('2026-11-27T12:00:00+00:00', now), '30 days ago');
 });

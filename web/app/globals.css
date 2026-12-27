@@ -845,6 +845,256 @@ form .go {
   from { transform: translateY(60%); }
 }
 
+/* summary: separate cards on one screen, with the clearing blurred behind them */
+.winter:has(.sum) :is(.side, .lamp, .smoke) {
+  display: none;
+}
+.winter:has(.sum) .plate img {
+  filter: blur(9px);
+}
+.winter:has(.sum) .veil {
+  background: #16233399;
+}
+.sum {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  align-content: safe center;
+  justify-items: center;
+  padding: 14px max(14px, 3vw);
+  overflow: auto;
+}
+.sum > div {
+  display: grid;
+  gap: clamp(10px, 2vh, 18px);
+  width: min(1020px, 100%);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.head > div {
+  flex: 1;
+}
+.head img {
+  width: clamp(56px, 10vh, 92px);
+}
+.head h1 {
+  outline: 0;
+  font-size: clamp(25px, 3.6vw, 40px);
+  overflow-wrap: anywhere;
+}
+.head small {
+  font-size: 14px;
+  opacity: 0.85;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1.5vh, 13px);
+}
+.grid > div {
+  padding: clamp(9px, 1.9vh, 18px) 18px;
+  border: 1px solid #f8ecd824;
+  border-radius: 12px;
+  background: #1b2a3df2;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.grid .num {
+  margin-bottom: 3px;
+  font-size: clamp(23px, 2.7vw, 33px);
+  overflow-wrap: anywhere;
+}
+.grid .num.many {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+  font-size: 18px;
+  line-height: 1.3;
+}
+.grid .hero {
+  font-size: 17px;
+}
+.grid .hero .num {
+  display: inline;
+  margin-right: 6px;
+  color: var(--amber);
+  font-size: clamp(40px, 4.8vw, 60px);
+}
+.grid .hero small {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+.cap {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 3px;
+}
+.cap small {
+  font-size: inherit;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+.wide {
+  grid-column: span 2;
+}
+.rest {
+  grid-column: span 3;
+}
+.full {
+  grid-column: 1 / -1;
+}
+.sum .graph {
+  margin: auto;
+}
+.sum .graph g {
+  animation: none;
+}
+.sum .graph .l0 {
+  fill: #ffffff12;
+}
+.stack {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin: 6px 0 9px;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.key i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.sum .row {
+  justify-content: flex-start;
+}
+.sum .go {
+  gap: 8px;
+  text-decoration: none;
+}
+.sum .go:hover {
+  text-decoration: underline 1px;
+}
+.sum .go svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sum .legal {
+  color: #fbf3e8;
+  font-size: 14px;
+  text-align: center;
+}
+
+@media (max-width: 1000px) {
+  .cap small {
+    display: none;
+  }
+}
+@media (max-height: 700px) and (min-width: 701px) {
+  .sum > div {
+    gap: 6px;
+  }
+  .grid {
+    gap: 7px;
+  }
+  .grid > div {
+    padding-block: 7px;
+  }
+  .grid .hero .num {
+    font-size: 40px;
+  }
+  .head img {
+    width: 54px;
+  }
+  .head h1 {
+    font-size: 28px;
+  }
+  .sum .go {
+    min-height: 40px;
+  }
+}
+@media (max-width: 700px) {
+  .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .grid > div {
+    grid-column: span 2;
+    padding: 8px 11px;
+    font-size: 13px;
+  }
+  .grid .half {
+    grid-column: span 3;
+  }
+  .grid :is(.hero, .wide, .full, .line) {
+    grid-column: 1 / -1;
+  }
+  .grid .num {
+    font-size: 21px;
+  }
+  .grid .num.many {
+    font-size: 13px;
+  }
+  .grid .hero {
+    font-size: 15px;
+  }
+  .grid .hero .num {
+    font-size: 38px;
+  }
+  .grid .hero small {
+    margin-top: 0;
+    font-size: 13px;
+  }
+  .cap {
+    margin-bottom: 1px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .grid .line .cap small {
+    display: inline;
+  }
+  .head {
+    gap: 10px;
+  }
+  .head img {
+    width: 52px;
+  }
+  .head h1 {
+    font-size: 22px;
+  }
+  .head small {
+    font-size: 13px;
+  }
+  .sum .row {
+    gap: 0 28px;
+  }
+  .sum .go {
+    font-size: 16px;
+  }
+  .sum .legal {
+    font-size: 12px;
+  }
+}
+
 /* for screen readers only */
 .unseen {
   position: absolute;
