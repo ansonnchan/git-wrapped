@@ -12,7 +12,7 @@ Your year in code, wrapped. Enter a GitHub username and get a recap. No account 
 
 ## Preview
 
-Coming once the website is ready.
+![The home page: a mascot in a Santa hat and a snowman in front of a snowy cabin](docs/preview.jpg)
 
 ## Why I made this
 
@@ -31,19 +31,32 @@ I couldn't find an official one from GitHub, so I'm making my own.
 
 ## Tech stack
 
-- **API:** Python and FastAPI, using GitHub's GraphQL API
-- **Planned:** Next.js and TypeScript for the website, DynamoDB for caching, AWS Lambda and Vercel for hosting, Terraform for setup
+- **Website:** Next.js, TypeScript and plain CSS
+- **API:** Python and FastAPI, using GitHub's GraphQL API, with DynamoDB for caching
+- **Planned:** AWS Lambda and Vercel for hosting, set up with Terraform
 
 ## How to use
 
-The website isn't live yet, but you can run the API. You need [uv](https://docs.astral.sh/uv/) and a classic GitHub token with no scopes. Copy `.env.example` to `.env`, add your token, then run:
+The website isn't live yet, but you can run it on your computer. You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org) 24 or newer and a classic GitHub token with no scopes. Copy `.env.example` to `.env`, add your token, then start the API:
 
 ```bash
 cd api
 uv run --env-file ../.env python local.py
 ```
 
-Open <http://localhost:8000/docs> and try a username. The cache runs in memory, so you don't need an AWS account.
+In a second terminal, start the website:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open <http://localhost:3000> and enter a username. The cache runs in memory, so you don't need an AWS account.
+
+## Credits
+
+The language logos are from [Devicon](https://devicon.dev) (MIT licence).
 
 ## Docs
 

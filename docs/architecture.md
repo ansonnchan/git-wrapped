@@ -35,7 +35,7 @@ EventBridge --> SQS --> crawler Lambda --> GitHub GraphQL
 
 The API is reached through a Lambda Function URL, which avoids running API Gateway. Terraform creates the function, table, logs and a budget alert; GitHub Actions runs the tests, and deploys are manual for now.
 
-The browser only talks to Next.js, which forwards requests to the API. This keeps sign-in cookies on one domain.
+The browser only talks to Next.js, which forwards requests to the API. This keeps sign-in cookies on one domain. Next.js reads the API's address and secret from `API_URL` and `API_SECRET`, and takes the visitor's address from `X-Forwarded-For`, which [Vercel overwrites](https://vercel.com/docs/headers/request-headers) so it can't be faked.
 
 ## GitHub data
 
