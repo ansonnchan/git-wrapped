@@ -1,6 +1,6 @@
 # Architecture
 
-How GitHub Wrapped works. See [design](design.md) for the product rules.
+How Git Wrapped works. See [design](design.md) for the product rules.
 
 ## Overview
 

@@ -2,7 +2,7 @@
 
 <img src="public/mascot/mascot-main.png" alt="" width="72" />
 
-# GitHub Wrapped
+# Git Wrapped
 
 Your year in code, wrapped. Enter a GitHub username and get a recap. No account needed.
 

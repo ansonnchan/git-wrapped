@@ -15,7 +15,7 @@ from app import cache, github, limits, log
 from app.activity import build_activity
 from app.recap import Period, build_recap, get_period
 
-app = FastAPI(title="GitHub Wrapped")
+app = FastAPI(title="Git Wrapped")
 handler = Mangum(app, lifespan="off")  # what lambda calls
 
 Username = Annotated[str, Path(pattern=r"^[A-Za-z0-9-]{1,39}$")]
