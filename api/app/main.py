@@ -44,6 +44,11 @@ def github_failed(request: Request, error: github.GitHubError) -> JSONResponse:
     return JSONResponse({"detail": "could not get data from GitHub"}, 502)
 
 
+@app.exception_handler(github.GitHubPaused)
+def github_paused(request: Request, error: github.GitHubPaused) -> JSONResponse:
+    return JSONResponse({"detail": "too busy for new recaps right now, try again later"}, 503, {"Retry-After": "60"})
+
+
 @app.exception_handler(cache.StillFetching)
 def still_fetching(request: Request, error: cache.StillFetching) -> JSONResponse:
     return JSONResponse({"detail": "still getting this recap, try again soon"}, 503, {"Retry-After": "5"})

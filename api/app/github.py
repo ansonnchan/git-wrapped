@@ -4,6 +4,7 @@ from typing import Any
 
 import httpx
 
+from app import quota
 from app.recap import Period
 
 
@@ -13,6 +14,10 @@ class UserNotFound(Exception):
 
 class GitHubError(Exception):
     pass
+
+
+class GitHubPaused(GitHubError):
+    """GitHub asked us to slow down, or our allowance is low."""
 
 
 USER_QUERY = """
@@ -68,6 +73,8 @@ query($id: ID!, $from: DateTime!, $to: DateTime!) {
 
 
 def query_user(query: str, **variables: str) -> dict[str, Any]:
+    if quota.is_paused():
+        raise GitHubPaused
     try:
         response = httpx.post(
             "https://api.github.com/graphql",
@@ -75,10 +82,20 @@ def query_user(query: str, **variables: str) -> dict[str, Any]:
             headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"},
             timeout=12,  # github gives up on a query after 10
         )
-        response.raise_for_status()
-        body = response.json()
-    except (httpx.HTTPError, ValueError) as error:
+    except httpx.HTTPError as error:
         raise GitHubError(f"request failed: {type(error).__name__}") from error
+    try:
+        body = response.json()
+    except ValueError:
+        body = {}
+
+    refused = quota.is_refused(response.status_code, body.get("errors") or [])
+    if seconds := quota.seconds_to_pause(refused, response.headers):
+        quota.pause(seconds)
+    if refused:
+        raise GitHubPaused(f"refused with status {response.status_code}")
+    if response.status_code != 200 or not body:
+        raise GitHubError(f"unexpected response, status {response.status_code}")
 
     # queries that are too heavy return 200 with errors and missing data, so any error is a failure
     if errors := body.get("errors"):

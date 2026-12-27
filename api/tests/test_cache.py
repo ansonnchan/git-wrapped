@@ -5,7 +5,7 @@ from threading import Barrier
 
 import pytest
 
-from app import cache
+from app import cache, db
 from app.cache import DAY, HOUR, LOCK_SECONDS, StillFetching, get_or_fetch, lifetime, take_lock
 from app.github import GitHubError, UserNotFound
 from app.recap import get_period
@@ -42,7 +42,7 @@ def test_expired_values_are_fetched_again(monkeypatch: pytest.MonkeyPatch) -> No
 
 
 def test_simultaneous_requests_fetch_once() -> None:
-    cache.table()  # boto3 setup is not thread safe
+    db.table()  # boto3 setup is not thread safe
     fetches = []
     start = Barrier(20)
 

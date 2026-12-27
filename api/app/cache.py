@@ -1,16 +1,13 @@
 import json
-import os
 import time
 from collections.abc import Callable
 from datetime import date, timedelta
-from functools import cache
 from typing import Any
 
-import boto3
-from botocore.config import Config
 from botocore.exceptions import ClientError
 
-from app.github import GitHubError, UserNotFound
+from app.db import is_fresh, read, table
+from app.github import GitHubError, GitHubPaused, UserNotFound
 from app.recap import Period
 
 # change this when the saved format changes, so old records are ignored
@@ -30,27 +27,10 @@ class StillFetching(Exception):
     pass
 
 
-@cache
-def table() -> Any:
-    # fail quickly instead of using boto3's 60 second default
-    config = Config(connect_timeout=2, read_timeout=2, retries={"mode": "standard", "total_max_attempts": 2})
-    return boto3.resource("dynamodb", config=config).Table(os.environ["TABLE_NAME"])
-
-
 def lifetime(period: Period, today: date) -> int:
     # late contributions can still arrive just after a period ends
     settled = period.finished and today > period.end + timedelta(days=2)
     return 30 * DAY if settled else HOUR
-
-
-def read(key: str, consistent: bool = False) -> dict[str, Any] | None:
-    """The saved record, which may have expired."""
-    return table().get_item(Key={"key": key}, ConsistentRead=consistent).get("Item")
-
-
-def is_fresh(item: dict[str, Any] | None) -> bool:
-    # dynamodb can take days to delete old items, so always check
-    return item is not None and item["expires_at"] > time.time()
 
 
 def value_of(item: dict[str, Any]) -> Any:
@@ -141,7 +121,10 @@ def get_or_fetch(key: str, seconds: int, fetch: Callable[[], Any]) -> Any:
         release_lock(key)
         raise
     except Exception as error:
-        pause(key)
+        if isinstance(error, GitHubPaused):
+            release_lock(key)  # the app-wide pause already stops retries
+        else:
+            pause(key)
         if item and isinstance(error, GitHubError):
             print(f"showing old data, GitHub failed: {error}")
             return value_of(item)

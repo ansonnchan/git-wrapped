@@ -100,7 +100,7 @@ def test_partial_data_is_a_failure(fake_github: FakeGitHub) -> None:
     assert client.get("/users/someone/recap").status_code == 502
 
 
-@pytest.mark.parametrize("response", [httpx.Response(403), httpx.Response(502), httpx.Response(200, text="oops")])
+@pytest.mark.parametrize("response", [httpx.Response(500), httpx.Response(502), httpx.Response(200, text="oops")])
 def test_github_failures(fake_github: FakeGitHub, response: httpx.Response) -> None:
     fake_github.reply = lambda sent: response
     assert client.get("/users/someone/recap").status_code == 502
@@ -209,3 +209,54 @@ def test_slow_fetch_elsewhere_asks_to_try_again(
     assert response.status_code == 503
     assert response.headers["Retry-After"] == "5"
     assert fake_github.sent == []
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(429),
+        httpx.Response(403, headers={"Retry-After": "120"}),
+        httpx.Response(401),
+        # github can also send limits as a normal looking response
+        httpx.Response(200, json={"data": None, "errors": [{"message": "You have exceeded a secondary rate limit."}]}),
+    ],
+)
+def test_rate_limit_pauses_everyone(fake_github: FakeGitHub, response: httpx.Response) -> None:
+    fake_github.reply = recap_reply
+    saved = client.get("/users/saved/recap").json()
+    fake_github.sent.clear()
+
+    fake_github.reply = lambda sent: response
+    for name in ("one", "two", "three"):
+        assert client.get(f"/users/{name}/recap").status_code == 503
+    assert len(fake_github.sent) == 1
+    assert client.get("/users/saved/recap").json() == saved
+
+
+def test_low_allowance_finishes_then_pauses(fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
+    now = time.time()
+    monkeypatch.setattr(time, "time", lambda: now)
+    headers = {"X-RateLimit-Remaining": "99", "X-RateLimit-Reset": str(int(now) + 1800)}
+
+    def reply(sent: dict[str, Any]) -> httpx.Response:
+        response = recap_reply(sent)
+        if "previous:" in sent["query"]:
+            response.headers.update(headers)
+        return response
+
+    fake_github.reply = reply
+    assert client.get("/users/someone/recap").status_code == 200
+    assert client.get("/users/other/recap").status_code == 503
+
+    fake_github.reply = recap_reply
+    monkeypatch.setattr(time, "time", lambda: now + 1800)
+    assert client.get("/users/other/recap").status_code == 200
+
+
+def test_old_recap_is_shown_while_paused(fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_github.reply = recap_reply
+    first = client.get("/users/someone/recap").json()
+    later = time.time() + 2 * cache.HOUR
+    monkeypatch.setattr(time, "time", lambda: later)
+    fake_github.reply = lambda sent: httpx.Response(429)
+    assert client.get("/users/someone/recap").json() == first
