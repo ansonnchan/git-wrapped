@@ -19,7 +19,7 @@ The website does not show merged pull requests or starred repos, so it does not 
 ## Website
 
 - **Story:** a phone-shaped card over a painted winter cabin scene moves through eight slides in about 35 seconds. Visitors can pause, go back and forth, or skip.
-- **Summary:** every main number on one screen, with a year menu, Replay and Home. It says when the recap was last updated.
+- **Summary:** the main numbers on one screen, with a year menu, Replay and Home. It says when the recap was last updated.
 - **Busiest day:** list every day tied for the most contributions.
 - **Loading:** on wide screens a tractor flattens the mascot's snowman. Every load is held for at least 2.4 seconds so it can be seen. Phones and visitors who prefer reduced motion never wait for it.
 - **Jokes:** show one only when the numbers make it true, with a neutral line otherwise.

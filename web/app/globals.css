@@ -251,7 +251,7 @@ form .go {
   padding: clamp(28px, 10vh, 110px) 20px 0;
   text-align: center;
 }
-.hello :is(h1, p, form, small, .row) {
+.hello :is(h1, p, form, .row) {
   position: relative;
   z-index: 2;
 }
@@ -277,6 +277,7 @@ form .go {
 }
 .hello small {
   position: absolute;
+  z-index: 2;
   bottom: 14px;
   padding: 0 16px;
   color: #fbf3e8;
