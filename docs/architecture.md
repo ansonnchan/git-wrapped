@@ -51,7 +51,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 - Joining GitHub adds 1 to the calendar on that day. Subtract it before working out streaks, Ghost or who is active.
 - Commits by repository cover at most 100 repos, so breakdowns for very busy accounts can be incomplete.
 - Commit timezones vary, so weekend labels are approximate.
-- Pull request outcomes, reviews and stars cover the latest 100 of each, and load after the main recap because they are slower. Dismissed reviews no longer show their original verdict.
+- Pull request outcomes, reviews and stars cover the latest 100 of each, and have their own route because they are slower. The website does not use it. Dismissed reviews no longer show their original verdict.
 - Languages use each repo's percentage breakdown, weighted by the user's commits there. This describes the repos, not the lines the user wrote.
 
 ## Data and caching
