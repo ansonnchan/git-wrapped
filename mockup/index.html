@@ -139,6 +139,7 @@ form .go{text-decoration-color:transparent}
 .grid .num{font-size:clamp(23px,2.7vw,33px);margin-bottom:3px;overflow-wrap:anywhere}
 .grid .hero .num{display:inline;font-size:clamp(40px,4.8vw,60px);color:var(--amber);margin-right:6px}
 .grid .hero{font-size:17px}.grid .hero small{display:block;font-size:14px;opacity:.85;margin-top:4px}
+.cap{display:flex;justify-content:space-between;gap:10px;margin-bottom:3px}.cap small{font-size:inherit;opacity:.75;white-space:nowrap}
 .wide{grid-column:span 2}.full{grid-column:1/-1}
 .sum .graph{margin:auto}.sum .graph g{animation:none}
 .stack{display:flex;gap:2px;height:6px;border-radius:3px;overflow:hidden;margin:6px 0 9px}
@@ -159,8 +160,9 @@ form .go{text-decoration-color:transparent}
 .sum .go{gap:8px;text-decoration:none}.sum .go:hover{text-decoration:underline 1px}
 .sum .go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .sum .legal{text-align:center;font-size:14px;color:#fbf3e8}
+@media(max-width:1000px){.cap small{display:none}}
 @media(max-height:700px) and (min-width:701px){.sum>div{gap:6px}.grid{gap:7px}.grid>div{padding-block:7px}.grid .hero .num{font-size:40px}.head img{width:54px}.head h1{font-size:28px}.sum .go{min-height:40px}}
-@media(max-width:700px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}.grid>div{grid-column:span 2;padding:8px 11px;font-size:13px}.grid .hero,.grid .wide,.grid .full,.grid .repo{grid-column:1/-1}.grid .half{grid-column:span 3}.grid .hero .num{font-size:38px}.grid .hero{font-size:15px}.grid .hero small{font-size:13px;margin-top:0}.sum .legal{font-size:12px}.head{gap:10px}.head img{width:52px}.head h1{font-size:22px}.head small{font-size:13px}.grid .num{font-size:21px}.sum .graph{gap:4px 0}.sum .graph svg{flex-basis:140px}.sum .go{font-size:16px}.sum .row{gap:0 28px}}
+@media(max-width:700px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}.grid>div{grid-column:span 2;padding:8px 11px;font-size:13px}.grid .hero,.grid .wide,.grid .full,.grid .repo{grid-column:1/-1}.grid .half{grid-column:span 3}.grid .hero .num{font-size:38px}.grid .hero{font-size:15px}.grid .hero small{font-size:13px;margin-top:0}.sum .legal{font-size:12px}.cap{margin-bottom:1px;font-size:12px;white-space:nowrap}.grid .repo .cap small{display:inline}.head{gap:10px}.head img{width:52px}.head h1{font-size:22px}.head small{font-size:13px}.grid .num{font-size:21px}.sum .graph{gap:4px 0}.sum .graph svg{flex-basis:140px}.sum .go{font-size:16px}.sum .row{gap:0 28px}}
 
 /* mockup controls, not part of the site */
 #dev{position:fixed;left:12px;bottom:12px;z-index:9;font-size:14px}
@@ -330,15 +332,15 @@ const links=(...l)=>`<div class="row">${l.map(([to,t])=>link(to,t)).join('')}</d
 
 function summary(){
   const other=100-R.languages.reduce((s,l)=>s+l.percent,0);
-  const cell=(v,k,cls='')=>`<div class="${cls}"><span class="num">${v}</span>${k}</div>`;
+  const card=(title,v,more='',cls='')=>`<div class="${cls}"><p class="cap">${title}<small>${more}</small></p><span class="num">${v}</span></div>`;
   clearing(true).innerHTML=`<section class="sum"><div>
   <div class="head">${img('happy')}<div><h1>@${R.user.login}, 2026 so far</h1><small>Updated 5 minutes ago</small></div><select class="pick" id="year" aria-label="Year">${R.user.years.map(v=>`<option>${v}</option>`).join('')}</select></div>
   <div class="grid">
-  ${cell(n(T.contributions),`contributions<small>up from ${P.contributions} by this day last year</small>`,'hero wide')}${cell(n(T.commits),'commits','half')}${cell(T.pull_requests,'pull requests','half')}
+  <div class="hero wide"><span class="num">${n(T.contributions)}</span>contributions<small>up from ${P.contributions} by this day last year</small></div>${card('Commits',n(T.commits),'','half')}${card('Pull requests',T.pull_requests,'','half')}
   <div class="full">${graph(['#ffffff12','#4f6f86','#8aa8a6','#d3c48e','#ffc67d'])}</div>
-  ${cell(R.active_days,'active days')}${cell(R.longest_streak,'day streak')}${cell('Nov 21',`${R.busiest_days.count} in a day`)}${cell(R.top_weekday.name+'s','busiest weekday','half')}
-  ${cell(R.top_month.name,`best month, ${R.top_month.average} a day`,'half')}${cell(repo,`top repo, ${R.top_repo.commits} commits`,'repo')}
-  <div class="wide"><div class="stack">${R.languages.map(l=>`<i style="width:${l.percent}%;background:${l.color}"></i>`).join('')}<i style="flex:1;background:#8b95a1"></i></div><div class="key">${R.languages.map(l=>`<span><i style="background:${l.color}"></i>${l.name} ${Math.round(l.percent)}%</span>`).join('')}<span><i style="background:#8b95a1"></i>Other ${Math.round(other)}%</span></div></div>
+  ${card('Active days',R.active_days,`of ${R.days.length}`)}${card('Longest streak',R.longest_streak+' days')}${card('Biggest day','Nov 21',`${R.busiest_days.count} that day`)}${card('Usual busiest day',R.top_weekday.name,`${R.top_weekday.average} a day`,'half')}
+  ${card('Best month',R.top_month.name,`${R.top_month.average} a day`,'half')}${card('Favourite repo',repo,`${R.top_repo.commits} commits`,'repo')}
+  <div class="wide"><p class="cap">Languages</p><div class="stack">${R.languages.map(l=>`<i style="width:${l.percent}%;background:${l.color}"></i>`).join('')}<i style="flex:1;background:#8b95a1"></i></div><div class="key">${R.languages.map(l=>`<span><i style="background:${l.color}"></i>${l.name} ${Math.round(l.percent)}%</span>`).join('')}<span><i style="background:#8b95a1"></i>Other ${Math.round(other)}%</span></div></div>
   </div>
   <div class="row"><a class="go" href="#recap"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4v4h4M4.3 8A6.5 6.5 0 1 1 3.5 11"/></svg>Replay</a><a class="go" href="#home"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9l7-6 7 6v8H3zM8 17v-5h4v5"/></svg>Home</a></div>
   <small class="legal">An independent project, not affiliated with GitHub or Git</small>
