@@ -133,7 +133,7 @@ small{font-size:14px}
 const stage=document.getElementById('stage'),dev=document.getElementById('dev');
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const n=x=>x.toLocaleString('en-US'),T=R.totals,P=R.previous_totals;
-const img=(m,alt='')=>`<img src="../public/mascot/mascot-${m}.png" alt="${alt}">`;
+const img=(m,alt='')=>m==='main'?img('large',alt):`<img src="../public/mascot/mascot-${m}.png" alt="${alt}">`;
 const date=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',timeZone:'UTC'});
 const months=Object.entries(R.month_averages);
 
