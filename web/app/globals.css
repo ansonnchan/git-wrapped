@@ -59,6 +59,11 @@ img {
   user-select: none;
 }
 
+.gold {
+  color: var(--amber);
+  font-weight: inherit;
+}
+
 /* the one button style: just words */
 .go {
   display: inline-flex;
@@ -75,9 +80,6 @@ img {
   text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   text-underline-offset: 7px;
   transition: text-decoration-color 0.2s;
-}
-form .go {
-  text-decoration-color: transparent;
 }
 .go:hover {
   text-decoration-color: currentColor;
@@ -126,6 +128,14 @@ form .go {
   fill: currentColor;
 }
 
+.hello .icon {
+  opacity: 1;
+}
+.hello .icon svg {
+  width: 24px;
+  height: 24px;
+}
+
 /* home, about and github, over every page */
 .bar {
   position: absolute;
@@ -145,7 +155,7 @@ form .go {
 .about {
   position: fixed;
   inset: 54px max(14px, 2vw) auto auto;
-  width: min(400px, 100vw - 28px);
+  width: min(420px, 100vw - 28px);
   max-height: calc(100vh - 68px);
   margin: 0;
   padding: 18px 20px;
@@ -162,7 +172,8 @@ form .go {
   text-wrap: pretty;
 }
 .about small {
-  font-size: 13px;
+  display: block;
+  font-size: 12px;
   opacity: 0.75;
 }
 /* a click that closes the bubble should not also turn the card */

@@ -36,7 +36,7 @@ function Totals({ recap }: { recap: Recap }) {
   return (
     <>
       <Title>Your {words.yearLabel(recap)}</Title>
-      <div className="big"><CountUp to={contributions} /></div>
+      <div className="big gold"><CountUp to={contributions} /></div>
       <h2>{contributions === 1 ? 'contribution' : 'contributions'}</h2>
       {badge && <div className="badge">{badge}</div>}
       <p>{words.lastYearLine(recap)}{joke && <><br />{joke}</>}</p>

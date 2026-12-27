@@ -34,7 +34,9 @@ export function NameForm({ button }: { button: string }) {
           onChange={() => setProblem('')}
         />
       </label>
-      <button className="go">{button}</button>
+      <button className="icon" aria-label={button} title={button}>
+        <svg className="line-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M11 4l6 6-6 6" /></svg>
+      </button>
       <span id="name-problem" className="problem" role="alert">{problem}</span>
     </form>
   );

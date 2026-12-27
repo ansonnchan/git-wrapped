@@ -4,6 +4,7 @@ import type { Recap } from '../lib/api';
 import * as words from '../lib/words';
 import { otherYear } from '../lib/dates';
 import { Graph } from './Graph';
+import { ReplayIcon } from './ReplayIcon';
 
 const GREY = '#8b95a1';
 const MAX_DATES = 6; // the story lists every tied day, but the summary has to fit on one screen
@@ -44,7 +45,7 @@ export function Summary({ recap, onReplay }: { recap: Recap; onReplay: () => voi
             </small>
           </div>
           <button className="icon" aria-label="Replay" title="Replay" onClick={onReplay}>
-            <svg className="line-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4v4h4M4.3 8A6.5 6.5 0 1 1 3.5 11" /></svg>
+            <ReplayIcon />
           </button>
         </div>
         <div className="grid">

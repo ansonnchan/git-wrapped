@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Mascot, type Mood } from './Mascot';
 
 type Props = {
-  title: string;
+  title: ReactNode;
   mood: Mood;
   snowman?: 'still' | 'playing';
   note?: boolean; // a smaller title, for every page but home

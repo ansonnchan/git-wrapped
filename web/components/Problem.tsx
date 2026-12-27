@@ -5,6 +5,7 @@ import { readName } from '../lib/names';
 import { yearOf } from '../lib/words';
 import { Hello } from './Hello';
 import { NameForm } from './NameForm';
+import { ReplayIcon } from './ReplayIcon';
 
 export function EmptyYear({ recap }: { recap: Recap }) {
   const year = yearOf(recap);
@@ -18,7 +19,9 @@ export function EmptyYear({ recap }: { recap: Recap }) {
       </p>
       <div className="row">
         {other && <Link className="go" href={`/u/${recap.user.login}/${other}`} prefetch={false}>See {other}</Link>}
-        <Link className="go" href="/">Try another name</Link>
+        <Link className="icon" href="/" aria-label="Try another name" title="Try another name">
+          <svg className="line-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11M12.6 12.6L17 17" /></svg>
+        </Link>
       </div>
     </Hello>
   );
@@ -57,7 +60,9 @@ export function Problem({ kind, name, retry }: { kind: Exclude<Kind, 'bad-year'>
     <Hello note title={title} mood={mood}>
       <p>{text}</p>
       <div className="row">
-        <button className="go" onClick={retry}>{button}</button>
+        <button className="icon" aria-label={button} title={button} onClick={retry}>
+          <ReplayIcon />
+        </button>
       </div>
     </Hello>
   );
