@@ -242,16 +242,16 @@ function clearing(far){
 let who='ansonnchan';
 const say=(mood,title,text,extra='',cls='note')=>()=>{clearing(false).innerHTML=`<div class="hello ${cls}"><h1>${title}</h1><p>${text.replace('@who','@'+who)}</p>${extra}<div class="him"><i></i>${img(mood)}</div><small>An independent project, not affiliated with GitHub or Git</small></div>`};
 // the snowman stands still on the home page. while they wait a tractor flattens it, then he builds another (wide screens only)
-const roomy=matchMedia('(min-width:900px) and (min-height:560px)'),LOOP=13.9,BUILT=10.25;
+const roomy=matchMedia('(min-width:900px) and (min-height:560px)'),LOOP=13.9,BUILT=10.25,HOLD=2.4;
 function snowman(still){
   const him=stage.querySelector('.him'),face=him.querySelector('img'),art=k=>`<img src="scene/${k}.webp" alt="">`;
-  him.insertAdjacentHTML('beforebegin',`<div class="show" aria-hidden="true">${'<div class="under"></div>'.repeat(3)}<div class="pile">${art('pile')}</div>${`<div class="ball">${art('ball')}</div>`.repeat(3)}<div class="face">${art('face')}</div><div class="tractor">${art('tractor')}${art('wheel')}${art('wheel')}</div><div class="hat">${art('hat')}</div>${'<div class="puff"></div>'.repeat(26)}</div>`);
+  him.insertAdjacentHTML('beforebegin',`<div class="show" aria-hidden="true">${'<div class="under"></div>'.repeat(3)}${`<div class="arm">${art('arm')}</div>`.repeat(2)}<div class="pile">${art('pile')}</div>${`<div class="ball">${art('ball')}</div>`.repeat(3)}<div class="face">${art('face')}</div><div class="tractor">${art('tractor')}${art('wheel')}${art('wheel')}</div><div class="hat">${art('hat')}</div>${'<div class="puff"></div>'.repeat(26)}</div>`);
   const show=him.previousElementSibling,all=s=>[...show.querySelectorAll(s)],[pile,smile,tractor,hat]=['.pile','.face','.tractor','.hat'].map(s=>show.querySelector(s));
-  const balls=all('.ball'),unders=all('.under'),wheels=all('.tractor img').slice(1),puffs=all('.puff').map(el=>({el,vx:-1.7+Math.random()*2.3,vy:.5+Math.random()*1.5,s:.05+Math.random()*.13}));
+  const balls=all('.ball'),arms=all('.arm'),unders=all('.under'),wheels=all('.tractor img').slice(1),puffs=all('.puff').map(el=>({el,vx:-1.7+Math.random()*2.3,vy:.5+Math.random()*1.5,s:.05+Math.random()*.13}));
   const moods=Object.fromEntries(['deadpan','happy','angry'].map(k=>{const i=new Image();i.src=`../public/mascot/mascot-${k}.png`;return [k,i.src]}));
   const span=(a,b,t)=>Math.min(1,Math.max(0,(t-a)/(b-a))),soft=k=>k*k*(3-2*k),mix=(a,b,k)=>a+(b-a)*k;
   // x and y are the middle of the thing, w its width
-  const put=(el,x,y,w,h,{turn=0,sy=1,o=1}={})=>{el.style.cssText=`width:${w}px;height:${h}px;opacity:${o};transform-origin:50% 50%;transform:translate(${x-w/2}px,${y-h/2}px) scaleY(${sy}) rotate(${turn}rad)`};
+  const put=(el,x,y,w,h,{turn=0,flip=1,sy=1,o=1}={})=>{el.style.cssText=`width:${w}px;height:${h}px;opacity:${o};transform-origin:50% 50%;transform:translate(${x-w/2}px,${y-h/2}px) scale(${flip},${sy}) rotate(${turn}rad)`};
   function draw(t){
     const W=show.clientWidth,m=face.offsetHeight,home=W/2,G=him.offsetTop+him.offsetHeight-m*.055,reach=m*.34;
     const S=Math.max(home-m*1.95,W*.17),R=[.25,.19,.14].map(r=>r*m);
@@ -259,16 +259,16 @@ function snowman(still){
     // where he stops with each ball, and where he starts the next one
     const stop=[S+R[0]+reach,S+R[0]+R[1]*2+reach,S+R[0]+R[2]*2+reach],from=[home,Math.min(home,stop[1]+m*.8),stop[2]+m*.6];
     const push=[[.4,2.7],[3.6,4.9],[6.3,7.2]],toss=[null,[4.95,5.5],[7.25,7.8]];
-    const walks=[[...push[0],from[0],stop[0]],[2.8,3.5,stop[0],from[1]],[...push[1],from[1],stop[1]],[5.6,6.2,stop[1],from[2]],[...push[2],from[2],stop[2]],[9,10.1,stop[2],home]];
+    const walks=[[...push[0],from[0],stop[0]],[2.8,3.5,stop[0],from[1]],[...push[1],from[1],stop[1]],[5.6,6.2,stop[1],from[2]],[...push[2],from[2],stop[2]],[9.25,10.15,stop[2],home]];
     let x=home,step=0,lean=0;
     for(const [a,b,p,q] of walks)if(t>=a){const k=soft(span(a,b,t));x=mix(p,q,k);const go=Math.sin(Math.PI*span(a,b,t))**.5||0;step=Math.sin((x-p)/(m*.075))*go;lean=q<p&&b<9?-5*go:0}
     let hop=Math.abs(step)*.03*m;
-    for(const [a,b] of [toss[1],toss[2],[7.9,8.3],[8.35,8.8]]){const k=span(a-.12,b-.12,t);hop+=Math.sin(Math.PI*k)*.11*m;if(k>0&&k<1)lean-=Math.sin(Math.PI*k)*7}
+    for(const [a,b] of [toss[1],toss[2],[7.9,8.25],[8.35,8.7],[8.8,9.15]]){const k=span(a-.12,b-.12,t);hop+=Math.sin(Math.PI*k)*.11*m;if(k>0&&k<1)lean-=Math.sin(Math.PI*k)*7}
     him.style.transform=`translateX(${x-home}px)`;
     face.style.transformOrigin='50% 95%';face.style.translate=`0 ${-hop}px`;face.style.rotate=step*3.5+lean+'deg';
 
     const TW=m*2.15,front=mix(W+m*.3,-TW-m*.4,span(10.3,12.2,t)),hit=mix(10.3,12.2,span(W+m*.3,-TW-m*.4,S+R[0]*.7)),after=t-hit;
-    const mood=after>.45&&t<LOOP-.35?'angry':t>8.8&&after<.45?'happy':'deadpan';
+    const mood=after>.45&&t<LOOP-.35?'angry':t>9.1&&after<.45?'happy':'deadpan';
     if(!still&&face.dataset.mood!==mood){face.dataset.mood=mood;face.src=moods[mood]}
 
     const flat=span(0,.16,after),gone=flat>=1;
@@ -279,12 +279,18 @@ function snowman(still){
       put(el,cx-flat*m*.12,mix(cy,G-R[0]*.2,flat),r*2,r*2,{turn,sy:1-flat*.6,o:seen?span(push[i][0]-.25,push[i][0],t):0});
       put(unders[i],cx-r*.1,G+m*.01,r*2.3,r*.42,{o:seen?.55*(1-j):0});
     });
-    // the face and hat are thrown on from his hands
-    const throwTo=(el,a,b,ex,ey,w,h,turn)=>{const k=span(a,b,t);put(el,mix(stop[2]-m*.2,ex,k),mix(G-m*.5,ey,k)-Math.sin(Math.PI*k)*m*.35,w,h,{turn:turn+(1-k)*-2,o:t>=a&&after<0?1:0})};
-    throwTo(smile,7.9,8.3,S+R[2]*.06,G-up[2]+R[2]*.1,R[2]*1.3,R[2]*.9,0);
+    // the arms, face and hat are thrown on from his hands
+    const throwTo=(el,a,b,ex,ey,w,h,turn,flip=1)=>{const k=span(a,b,t);put(el,mix(stop[2]-m*.2,ex,k),mix(G-m*.5,ey,k)-Math.sin(Math.PI*k)*m*.35,w,h,{flip,turn:turn+(1-k)*-2,o:t>=a&&after<0?1:0})};
+    const aw=m*.33,ah=aw*.65,clear=1-span(LOOP-.7,LOOP-.1,t);
+    arms.forEach((el,i)=>{
+      const d=i?-1:1,ax=S+d*(R[1]*.72+aw*.46),ay=G-up[1]-ah*.38;
+      throwTo(el,7.9,8.25,ax,ay,aw,ah,0,d);
+      // knocked off, then left sticking out of the pile
+      if(after>0){const k=span(0,.6+i*.15,after);put(el,mix(ax,S+d*m*.27,k),mix(ay,G-m*.19,k*k)-Math.sin(Math.PI*k)*m*.3,aw,ah,{flip:d,turn:-k*6.7,o:clear})}
+    });
+    throwTo(smile,8.35,8.7,S+R[2]*.06,G-up[2]+R[2]*.1,R[2]*1.3,R[2]*.9,0);
     const hy=G-up[2]-R[2]*.92,hw=R[2]*2.5,hh=hw*.58;
-    throwTo(hat,8.35,8.8,S-R[2]*.08,hy,hw,hh,.2);
-    const clear=1-span(LOOP-.7,LOOP-.1,t);
+    throwTo(hat,8.8,9.15,S-R[2]*.08,hy,hw,hh,.2);
     if(after>0){const k=span(0,.95,after);put(hat,mix(S,S-m*.02,k),mix(hy,G-m*.21,k*k)-Math.sin(Math.PI*k)*m*.55,hw,hh,{turn:.2-k*6.1,o:clear})}
     put(pile,S-m*.04,G-m*.115,m*1.02,m*.3,{sy:mix(.3,1,span(.05,.3,after)),o:after>.05?clear:0});
 
@@ -379,19 +385,18 @@ const screens={
  busy:['Busy',say('deadpan','You\u2019re in the queue...','don\u2019t worry, it\u2019s BFS. you\u2019ll get visited eventually.',links(['recap','Am I next?']))],
  down:['GitHub down',say('angry','GitHub\u2019s taking a s(n)ow day...','we\u2019ve asked very nicely, but you might need to wait a little bit (sorry).',links(['recap','Knock again']))],
 };
-dev.querySelector('nav').innerHTML=Object.entries(screens).map(([k,[t]])=>`<a href="#${k}">${t}</a>`).join('');
-let wait,sent=false;
+dev.querySelector('nav').innerHTML=Object.entries(screens).map(([k,[t]])=>`<a href="#${k}">${t}</a>`).join('')+[1,2,4,8].map(v=>`<a href="#loading-${v}">Wait ${v}s</a>`).join('');
+let wait;
 function show(){
   clearTimeout(wait);
-  const k=location.hash.slice(1) in screens?location.hash.slice(1):'home';
-  dev.querySelectorAll('a').forEach(a=>a.getAttribute('href')==='#'+k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const [name,seconds]=location.hash.slice(1).split('-'),k=name in screens?name:'home';
+  dev.querySelectorAll('a').forEach(a=>a.getAttribute('href')===(location.hash||'#home')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   screens[k][1]();
-  // a real wait is short, but from the mockup menu it stays so the whole scene can be seen
-  if(k==='loading'&&sent)wait=setTimeout(()=>location.hash='recap',3000);
-  sent=false;
+  // #loading-2 pretends the recap took 2 seconds. #loading stays open. a quick recap waits for the tractor joke to finish
+  if(k==='loading'&&seconds)wait=setTimeout(()=>location.hash='recap',1000*Math.max(seconds,roomy.matches&&!calm.matches?HOLD:0));
 }
 addEventListener('hashchange',show);
-stage.addEventListener('submit',e=>{e.preventDefault();const v=stage.querySelector('#user').value.replace(/[^a-z0-9-]/gi,'');if(v)who=v;sent=true;location.hash='loading'});
+stage.addEventListener('submit',e=>{e.preventDefault();const v=stage.querySelector('#user').value.replace(/[^a-z0-9-]/gi,'');if(v)who=v;location.hash='loading-2'});
 addEventListener('keydown',e=>{
   if(!stage.querySelector('.story'))return;
   if(e.key==='ArrowRight')move(1);else if(e.key==='ArrowLeft')move(-1);

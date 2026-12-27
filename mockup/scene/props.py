@@ -1,4 +1,4 @@
-"""Paints the loading scene's props: snowball, snowman face, hat, tractor, wheel and the flattened pile."""
+"""Paints the loading scene's props: snowball, snowman face, arm, hat, tractor, wheel and the flattened pile."""
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -53,6 +53,14 @@ for x, y, s in ((52, 34, 8), (104, 33, 8.5), (40, 72, 4.5), (56, 84, 4.8), (76, 
     p.put(p.mask(box=(x - s, y - s, x + s, y + s), rough=.8), '252a33', edge=2, light=.5)
 p.put(p.mask([(72, 46), (84, 44), (138, 60), (82, 65), (72, 60)], rough=.7), 'cf7534', edge=3, light=.3, tex=.08)
 p.save('face')
+
+p = Paint(200, 130)   # a twig arm reaching up to the right, mirrored for the other side
+twig = lambda x0, y0, x1, y1, a, b: [(x0, y0 - a), (x1, y1 - b), (x1 + 1, y1 + b), (x0, y0 + a)]
+for t in (twig(6, 112, 96, 74, 6.5, 5), twig(94, 74, 184, 30, 5, 2.4), twig(120, 62, 142, 14, 3.6, 1.6), twig(138, 53, 190, 62, 3.4, 1.5), twig(62, 88, 74, 56, 3, 1.4)):
+    p.put(p.mask(t, rough=1.1), '4a382e', edge=1.6, light=.25, tex=.14)
+for t in (twig(30, 97, 84, 74, 1.6, 1.2), twig(104, 64, 160, 37, 1.5, .9)):
+    p.put(p.mask(t, rough=.8), 'd3dee8', edge=0, light=.1, alpha=.85)
+p.save('arm')
 
 p = Paint(520, 340)   # tractor, driving left with a snow blade in front
 r = lambda x0, y0, x1, y1, s=0: [(x0 + s, y0), (x1 + s, y0), (x1, y1), (x0, y1)]
