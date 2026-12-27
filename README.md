@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/icon-192.png" alt="" width="72" />
+<img src="public/mascot/mascot-main.png" alt="" width="72" />
 
 # GitHub Wrapped
 
