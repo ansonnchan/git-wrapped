@@ -54,8 +54,8 @@ Today = Annotated[date, Depends(get_today)]
 
 
 def requested_period(today: Today, year: int | None = None, month: int | None = None) -> Period:
-    # the new year is nearly empty in january, so open on last year
-    default_year = today.year - 1 if today.month == 1 else today.year
+    # a recap comes out in december, so open on last year until then
+    default_year = today.year if today.month == 12 else today.year - 1
     try:
         return get_period(default_year if year is None else year, month, today)
     except ValueError as error:

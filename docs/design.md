@@ -29,7 +29,7 @@ The website does not show merged pull requests or starred repos, so it does not 
 
 ## Periods
 
-- **Calendar year** is the main view, such as "2026 Wrapped". An unfinished year shows as "2027 so far". During January the site opens on last year, since the new one is nearly empty.
+- **Calendar year** is the main view, such as "2026 Wrapped". A new year opens on December 1, shown as "2027 so far" until it ends. Until then the site shows the year before.
 - **Yearly only:** the website shows years. The API also supports calendar months, but the website does not use them.
 - **Two years at most:** there is no year picker. The summary has a small link to the year before. The website starts at 2025, so older addresses open the latest year instead.
 - **Empty years:** hidden private work also looks empty, so say "No public contributions found" and keep the joke gentle, such as "Your GitHub was feeling a little shy." From phase 1B, invite the user to sign in to include private work. Only a signed-in user gets the harsher lines, such as "A remarkably productive year of doing absolutely nothing."

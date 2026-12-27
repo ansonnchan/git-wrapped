@@ -3,12 +3,12 @@ const DAY = 86_400_000;
 
 /** Whether the address has a year the site shows. */
 export function isYear(text: string, today: Date) {
-  return /^\d{4}$/.test(text) && Number(text) >= FIRST_YEAR && Number(text) <= today.getUTCFullYear();
+  return /^\d{4}$/.test(text) && Number(text) >= FIRST_YEAR && Number(text) <= openingYear(today);
 }
 
-/** The year a recap opens on without one in the address. January still shows last year, like the api. */
+/** The year a recap opens on without one in the address. A recap comes out in December, like in the api. */
 export function openingYear(today: Date) {
-  return today.getUTCMonth() === 0 ? today.getUTCFullYear() - 1 : today.getUTCFullYear();
+  return today.getUTCMonth() === 11 ? today.getUTCFullYear() : today.getUTCFullYear() - 1;
 }
 
 /** The other year someone can look at: last year, or back to the latest one. Null if they have nothing there. */

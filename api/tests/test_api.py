@@ -70,8 +70,8 @@ def test_recap(fake_github: FakeGitHub) -> None:
     }
 
 
-@pytest.mark.parametrize(("today", "start"), [("2027-01-31", "2026-01-01"), ("2027-02-01", "2027-01-01")])
-def test_january_opens_on_last_year(fake_github: FakeGitHub, today: str, start: str) -> None:
+@pytest.mark.parametrize(("today", "start"), [("2027-11-30", "2026-01-01"), ("2027-12-01", "2027-01-01")])
+def test_a_new_year_opens_in_december(fake_github: FakeGitHub, today: str, start: str) -> None:
     fake_github.reply = recap_reply
     set_today(today)
     assert client.get("/users/someone/recap").json()["start"] == start
