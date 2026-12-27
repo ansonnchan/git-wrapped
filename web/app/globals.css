@@ -120,6 +120,10 @@ img {
 .icon:hover {
   opacity: 1;
 }
+.icon.gold {
+  color: var(--amber);
+  opacity: 1;
+}
 .icon svg {
   width: 20px;
   height: 20px;
@@ -142,15 +146,15 @@ img {
   inset: 0 0 auto;
   z-index: 4;
   display: flex;
-  justify-content: flex-end;
+  align-items: flex-start;
   padding: 4px max(6px, 2vw);
   pointer-events: none;
 }
 .bar > .icon {
   pointer-events: auto;
 }
-.bar > [href='/'] {
-  margin-right: auto;
+.bar > [popovertarget] {
+  margin-left: auto;
 }
 .about {
   position: fixed;
@@ -175,6 +179,86 @@ img {
   display: block;
   font-size: 12px;
   opacity: 0.75;
+}
+/* the music: a record that spins while it plays, and the player under it */
+.tunes {
+  pointer-events: auto;
+}
+.disk {
+  width: 60px;
+  height: 60px;
+  opacity: 1;
+}
+.record {
+  width: 52px;
+  height: 52px;
+  border: 9px solid #10161f;
+  border-radius: 50%;
+  background: url(/music/cover.webp) 47% 43% / 210% #f8ecd8;
+  box-shadow: 0 0 0 1px #f8ecd880, inset 0 0 0 1px #10161f;
+}
+.record.spin {
+  animation: spin 4s linear infinite;
+}
+@keyframes spin {
+  to { rotate: 1turn; }
+}
+.music {
+  position: fixed;
+  inset: 70px auto auto max(14px, 2vw);
+  width: 296px;
+  padding: 14px 14px 4px;
+  border: 1px solid #f8ecd838;
+  border-radius: 16px;
+  background: #1a293df5;
+}
+.song {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.song img {
+  width: 68px;
+  border-radius: 8px;
+}
+.song p {
+  line-height: 1.35;
+}
+.song a {
+  color: inherit;
+  font: 400 17px var(--title);
+  text-decoration: none;
+}
+.song a:hover {
+  text-decoration: underline;
+}
+.song small {
+  display: block;
+}
+.music small {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.music .line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.music .line + .line {
+  gap: 0;
+  margin-left: -13px;
+}
+.music .line input {
+  flex: 1;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--amber);
+  cursor: pointer;
+}
+.music :disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 /* a click that closes the bubble should not also turn the card */
 .winter:has(.about:popover-open) .zones {
@@ -1178,6 +1262,13 @@ img {
   }
   .winter .right {
     right: -100px;
+  }
+}
+
+/* the summary makes room for the music */
+@media (min-width: 1000px) {
+  .winter:has(.music:not([hidden])) .sum {
+    padding-left: calc(max(14px, 2vw) + 316px);
   }
 }
 

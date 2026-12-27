@@ -2,12 +2,14 @@
 
 import { usePathname } from 'next/navigation';
 import { HomeLink } from './HomeLink';
+import { Music } from './Music';
 
-/** Home, about and the code, on every page. */
+/** Music, home, about and the code, on every page. */
 export function TopBar() {
   const home = usePathname() === '/';
   return (
     <header className="bar">
+      <Music />
       {!home && <HomeLink />}
       <button className="icon" popoverTarget="about" aria-label="About" title="About">
         <svg className="line-icon" viewBox="1.6 1.6 16.8 16.8" aria-hidden="true"><path d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15M10 9.2v4.3M10 6.4v.1" /></svg>

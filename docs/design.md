@@ -23,7 +23,8 @@ The website does not show merged pull requests or starred repos, so it does not 
 - **Busiest day:** list every day tied for the most contributions.
 - **Loading:** on wide screens a tractor flattens the mascot's snowman. Every load is held for at least 2.4 seconds so it can be seen. Phones and visitors who prefer reduced motion never wait for it.
 - **Jokes:** show one only when the numbers make it true, with a neutral line otherwise.
-- **Top bar:** Home, About and the GitHub repository, on every page.
+- **Top bar:** music, Home, About and the GitHub repository, on every page.
+- **Music:** one song on repeat, from a small player behind the record at the top left. It opens by itself on wide screens. Browsers may block the sound until the first click, so it tries again then. A click anywhere else closes the player, and the song goes on.
 - **One look:** the scene is always at dusk, so there is no light or dark mode.
 - **Personality card:** joins the story in phase 1B.
 

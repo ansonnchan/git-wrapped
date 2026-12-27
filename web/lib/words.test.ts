@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Recap, Totals } from './api.ts';
-import { ago, changeBadge, changeFrom, changeLine, createdLine, lastYearJoke, lastYearLine, madeOfLine, streakLine, weekdayLine } from './words.ts';
+import { ago, changeBadge, changeFrom, changeLine, clock, createdLine, lastYearJoke, lastYearLine, madeOfLine, streakLine, weekdayLine } from './words.ts';
 
 const none: Totals = {
   contributions: 0, commits: 0, pull_requests: 0, issues: 0, reviews: 0, private: 0, repos_with_commits: 0, repos_created: 0,
@@ -89,4 +89,10 @@ test('how long ago a recap was updated', () => {
   assert.equal(ago('2026-12-27T11:59:00+00:00', now), '1 minute ago');
   assert.equal(ago('2026-12-27T09:01:00+00:00', now), '2 hours ago');
   assert.equal(ago('2026-11-27T12:00:00+00:00', now), '30 days ago');
+});
+
+test('song times keep two digits for the seconds', () => {
+  assert.equal(clock(0), '0:00');
+  assert.equal(clock(65.9), '1:05');
+  assert.equal(clock(165), '2:45');
 });

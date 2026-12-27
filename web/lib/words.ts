@@ -91,3 +91,7 @@ export function ago(time: string, now: Date) {
   if (minutes < 60 * 24) return `${count(Math.floor(minutes / 60), 'hour')} ago`;
   return `${count(Math.floor(minutes / 60 / 24), 'day')} ago`;
 }
+
+/** 65 becomes 1:05. */
+export const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
