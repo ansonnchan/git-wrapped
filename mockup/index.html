@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GitHub Wrapped mockup</title>
+<meta name="claude:search" content="Clickable mockup of a yearly coding recap website. Shows a home page, a tap-through story of full-screen coloured slides, a one-screen summary, and loading, empty and error screens. Cartoon style with thick black outlines and a green mascot in a Santa hat. Similar to a year in review or Spotify Wrapped.">
+<link rel="icon" href="../public/mascot/mascot-main.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --line:#141414;--green:#74bd72;--deep:#14382a;--red:#d0282b;--cream:#f5ede1;--yellow:#f6cf78;
+  --bg:light-dark(#f5ede1,#10241b);--ink:light-dark(#141414,#f5ede1);
+  --card:light-dark(#fffaf2,#1b3a2c);--edge:light-dark(#141414,#050b08);--empty:light-dark(#e4d9c8,#2a4d3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:600 17px/1.45 Nunito,system-ui,sans-serif;overflow:hidden}
+h1,h2,.big,.num{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0;text-wrap:balance}
+button,select,input{font:inherit;color:inherit}
+button,a,select,input{outline-offset:3px}
+:focus-visible{outline:3px solid currentColor}
+img{display:block}
+#stage{flex:1;position:relative;overflow:hidden}
+/* outlined blocks, like the mascot */
+.btn{min-height:48px;padding:10px 22px;border:3px solid var(--line);border-radius:16px;background:var(--red);color:#fff;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;box-shadow:0 4px 0 var(--line)}
+.btn:active{transform:translateY(4px);box-shadow:none}
+.btn.plain{background:#fffaf2;color:#141414}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
+
+/* home, loading, empty and error screens */
+.page{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;padding:24px max(16px,5vw)}
+.page>div{display:grid;justify-items:center;gap:18px;text-align:center;max-width:620px;width:100%}
+.page h1{font-size:clamp(38px,8vw,68px)}
+.page img{width:clamp(170px,34vh,300px)}
+.home img{width:clamp(200px,40vh,360px)}
+form{display:flex;flex-wrap:wrap;gap:12px;width:100%;max-width:500px}
+form label{flex:1 1 220px;display:flex;align-items:center;border:3px solid var(--edge);border-radius:16px;background:var(--card);padding-left:16px}
+form label:focus-within{outline:3px solid var(--red)}
+form input{flex:1;width:100%;min-height:50px;border:0;background:none;padding:0 14px 0 2px;font-size:17px;outline:0}
+form .btn{flex:1 0 150px;justify-content:center}
+small{font-size:14px}
+.load img{animation:bob 1.1s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-14px) rotate(3deg)}}
+
+/* story */
+.story{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--b);color:var(--f)}
+.story header{position:relative;z-index:3;padding:14px max(16px,3vw) 0}
+.bars{display:flex;gap:4px}
+.bars i{flex:1;height:6px;border-radius:3px;background:color-mix(in srgb,currentColor 28%,transparent);overflow:hidden}
+.bars i::after{content:"";display:block;height:100%;border-radius:3px;background:currentColor;transform:scaleX(0);transform-origin:left}
+.bars .done::after{transform:none}
+.bars .now::after{animation:fill 6s linear forwards}
+.paused .now::after{animation-play-state:paused}
+@keyframes fill{to{transform:none}}
+.top{display:flex;align-items:center;gap:4px;margin-top:6px}
+.top b{flex:1;font-weight:800}
+.top button{min-height:44px;padding:0 10px;border:0;background:none;cursor:pointer;font-weight:800}
+.top svg{width:20px;height:20px;display:block;fill:currentColor}
+.zones button{position:absolute;top:0;bottom:0;border:0;background:none;cursor:pointer;z-index:1;outline-offset:-6px;opacity:.75;padding:0 18px}
+.zones button:hover{opacity:1}
+.zones svg{width:26px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;display:block}
+.zones .prev{left:0;width:32%;text-align:left}.zones .next{right:0;width:68%}
+.zones .next svg{margin-left:auto}
+@media(max-width:700px){.zones svg{display:none}}
+.slide{flex:1;display:grid;align-content:center;justify-items:center;gap:clamp(12px,2.6vh,26px);padding:8px max(20px,9vw) 24px;text-align:center;position:relative;z-index:2;pointer-events:none}
+.slide button,.slide a{pointer-events:auto}
+.slide>*{animation:pop .5s cubic-bezier(.2,1.4,.4,1) backwards}
+.slide>:nth-child(2){animation-delay:.18s}.slide>:nth-child(3){animation-delay:.4s}.slide>:nth-child(4){animation-delay:.6s}
+@keyframes pop{from{opacity:0;transform:translateY(26px) scale(.94)}}
+.slide h2{font-size:clamp(28px,5vw,48px);max-width:18ch}
+.slide p{font-size:clamp(17px,2.1vw,22px);max-width:36ch}
+.big{font-size:clamp(88px,21vw,230px);line-height:.95;-webkit-text-stroke:0}
+.slide img{width:clamp(170px,36vh,340px)}
+.four{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(640px,100%)}
+.four div{border:3px solid var(--line);border-radius:22px;background:#fffaf2;color:#141414;padding:clamp(10px,2.2vh,22px) 12px}
+.num{font-size:clamp(38px,7vw,64px);display:block}
+.graph{display:flex;flex-wrap:wrap;gap:14px 0;justify-content:center;width:min(1060px,100%)}
+.graph svg{flex:1 1 330px;max-width:530px;display:block}
+.graph text{font:800 9px Nunito,sans-serif;fill:currentColor}
+.graph g{animation:pop .35s backwards}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(4px,1vw,12px);align-items:end;width:min(760px,100%);height:min(38vh,340px)}
+.months div{height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:clamp(13px,1.6vw,16px);font-weight:800}
+.months i{display:block;border:3px solid var(--line);border-radius:9px 9px 4px 4px;background:var(--green);min-height:6px;transform-origin:bottom;animation:grow .7s cubic-bezier(.2,1.2,.4,1) backwards}
+.months .best i{background:var(--red)}
+@keyframes grow{from{transform:scaleY(0)}}
+.langs{display:grid;gap:10px;width:min(700px,100%);text-align:left}
+.langs div{display:grid;grid-template-columns:minmax(0,10.5em) minmax(0,1fr) 3.4em;gap:12px;align-items:center;font-weight:800}
+.langs i{height:clamp(24px,4.4vh,38px);border:3px solid var(--line);border-radius:10px;transform-origin:left;animation:wide .7s cubic-bezier(.2,1.2,.4,1) backwards}
+.langs span:last-child{text-align:right}
+@keyframes wide{from{transform:scaleX(0)}}
+@media(max-width:560px){.langs div{grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}.langs i{grid-column:1/-1;grid-row:2;height:20px}}
+.say{min-height:4.3em;display:grid;align-items:center;max-width:22ch!important}
+
+/* summary: everything on one screen */
+.sum{position:absolute;inset:0;overflow:auto;display:grid;align-content:center;justify-items:center;padding:14px max(14px,3vw)}
+.sum>div{width:min(1080px,100%);display:grid;gap:clamp(8px,1.5vh,14px)}
+.head{display:flex;align-items:center;gap:12px}
+.head img{width:clamp(58px,11vh,104px)}
+.head h1{font-size:clamp(26px,4.4vw,46px)}
+.head>div{flex:1}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.4vh,14px)}
+.grid>div{border:3px solid var(--edge);border-radius:18px;background:var(--card);padding:clamp(8px,1.5vh,16px) 14px;font-size:15px;line-height:1.3}
+.grid .num{font-size:clamp(25px,3.4vw,42px);overflow-wrap:anywhere}
+.grid .hero{background:var(--red);color:#fff;border-color:var(--line)}
+.grid .hero .num{font-size:clamp(40px,5.4vw,68px)}
+.wide{grid-column:span 2}.full{grid-column:1/-1}
+.sum .graph g{animation:none}
+.stack{display:flex;height:20px;border:3px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:6px;background:#b9b1a5}
+.stack i{height:100%}
+.key{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px}
+.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;border:1.5px solid var(--line)}
+.sum .row{justify-content:flex-start}
+.pick{min-height:48px;border:3px solid var(--edge);border-radius:16px;background:var(--card);padding:0 14px;font-weight:800}
+@media(max-width:700px){.grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.grid>div{grid-column:span 2;padding:7px 9px;font-size:13px;border-radius:14px}.grid .hero,.grid .wide,.grid .full{grid-column:1/-1}.grid .half{grid-column:span 3}.grid .repo{grid-column:1/-1}.grid .hero .num{font-size:38px}
+.grid .num{font-size:22px}.sum .graph{gap:4px 0}.sum .graph svg{flex-basis:140px}.sum .btn,.pick{min-height:44px;padding:6px 12px;font-size:15px}.sum .row{gap:8px}}
+
+/* mockup controls, not part of the site */
+#dev{display:flex;gap:4px;overflow-x:auto;background:#141414;color:#fff;padding:6px 10px;font-size:14px;align-items:center}
+#dev span{flex:none;padding:0 8px;opacity:.8}
+#dev a{flex:none;color:#fff;text-decoration:none;padding:11px 12px;border-radius:10px}
+#dev a[aria-current]{background:#fff;color:#141414}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important}}
+</style>
+</head>
+<body>
+<main id="stage"></main>
+<nav id="dev" aria-label="Mockup screens"></nav>
+<script src="data.js"></script>
+<script>
+{
+const stage=document.getElementById('stage'),dev=document.getElementById('dev');
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+const n=x=>x.toLocaleString('en-US'),T=R.totals,P=R.previous_totals;
+const img=(m,alt='')=>`<img src="../public/mascot/mascot-${m}.png" alt="${alt}">`;
+const date=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',timeZone:'UTC'});
+const months=Object.entries(R.month_averages);
+
+// two half-year graphs: side by side on a wide screen, stacked on a phone
+function graph(levels){
+  const busy=R.days.filter(Boolean).sort((a,b)=>a-b),cut=q=>busy[Math.floor(busy.length*q)];
+  const cuts=[cut(.25),cut(.5),cut(.75)],level=c=>c?1+cuts.filter(x=>c>x).length:0;
+  const half=(from,to)=>{
+    const first=Date.UTC(2026,from,1),end=Date.UTC(2026,to,1),pad=new Date(first).getUTCDay(),cols={};let labels='';
+    for(let t=first,i=0;t<end;t+=864e5,i++){
+      const d=new Date(t),day=Math.round((t-Date.UTC(2026,0,1))/864e5),col=Math.floor((i+pad)/7),row=(i+pad)%7,c=R.days[day];
+      if(d.getUTCDate()===1)labels+=`<text x="${col*12+(row?12:0)}" y="8">${d.toLocaleDateString('en-US',{month:'short',timeZone:'UTC'})}</text>`;
+      (cols[col]??=[]).push(`<rect x="${col*12}" y="${13+row*12}" width="10.4" height="10.4" rx="2.6" fill="${levels[level(c||0)]}"${c===undefined?' opacity=".35"':''}/>`);
+    }
+    return `<svg viewBox="0 0 324 98" aria-hidden="true">${labels}${Object.entries(cols).map(([c,r])=>`<g style="animation-delay:${(+c+(from?27:0))*22}ms">${r.join('')}</g>`).join('')}</svg>`;
+  };
+  return `<div class="graph" role="img" aria-label="Contribution graph: ${R.active_days} active days in 2026">${half(0,6)}${half(6,12)}</div>`;
+}
+
+let quip=6;
+const [g,r,c,d,y]=[['#74bd72','#141414'],['#d0282b','#fff'],['#f5ede1','#141414'],['#14382a','#f5ede1'],['#f6cf78','#141414']];
+const slides=[
+ [d,()=>`${img('main')}<h2>${R.user.login}, let's see what you did in 2026</h2><p>So far, anyway. There are a few days left to panic.</p>`],
+ [r,()=>`<h2>You made</h2><div class="big" data-count="${T.contributions}">${n(T.contributions)}</div><p>contributions. By this day last year you had ${P.contributions}. Someone found their keyboard.</p>`],
+ [c,()=>`<h2>Here's what went in the sack</h2><div class="four">${[['commits',T.commits],['pull requests',T.pull_requests],['issues',T.issues],['reviews',T.reviews]].map(([k,v])=>`<div><span class="num" data-count="${v}">${n(v)}</span>${k}</div>`).join('')}</div><p>Plus ${n(T.private)} private contributions. Very mysterious.</p>`],
+ [d,()=>`<h2>You showed up on ${R.active_days} days</h2>${graph(['#24503d','#4d8a57','#74bd72','#a9dc9c','#f6cf78'])}<p>Your longest streak was ${R.longest_streak} days in a row. An advent calendar, basically.</p>`],
+ [g,()=>`<h2>Your busiest day was ${date(R.busiest_days.dates[0])}</h2><div class="big" data-count="${R.busiest_days.count}">${R.busiest_days.count}</div><p>contributions in one day. It was a Saturday, which is also your busiest day of the week. We should talk.</p>`],
+ [c,()=>`<h2>${R.top_month.name} was your month</h2><div class="months" role="img" aria-label="Average contributions per day by month">${months.map(([m,v],i)=>`<div class="${m===R.top_month.name?'best':''}">${v}<i style="height:${v/R.top_month.average*82}%;animation-delay:${.3+i*.06}s"></i>${m.slice(0,1)}</div>`).join('')}</div><p>Average contributions per day. We don't talk about February.</p>`],
+ [y,()=>`<h2>You mostly spoke ${R.languages[0].name}</h2><div class="langs">${R.languages.map((l,i)=>`<div><span>${l.name}</span><i style="background:${l.color};width:${l.percent/R.languages[0].percent*100}%;animation-delay:${.3+i*.12}s"></i><span>${l.percent}%</span></div>`).join('')}</div><p>Based on the repos you committed to.</p>`],
+ [r,()=>`<h2>Your favourite child was</h2><div class="big" style="font-size:clamp(50px,12vw,150px)">${R.top_repo.name.split('/')[1]}</div><p>It got ${R.top_repo.commits} commits. You worked on ${T.repos_with_commits} repos and created ${T.repos_created}, and none of them are still empty.</p>`],
+ [g,()=>`${img('happy')}<h2 class="say" aria-live="polite">${R.comparisons[quip].text}</h2><p>${R.comparisons[quip].note}</p><button class="btn" id="another">Another one</button>`],
+ [d,()=>`<h2>You also played well with others</h2><div class="four" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><span class="num" data-count="${A.pull_requests.states.merged}">${A.pull_requests.states.merged}</span>merged</div><div><span class="num">${A.reviews.total}</span>reviews</div><div><span class="num">${A.stars.count}</span>stars given</div></div><p>Out of your latest ${A.pull_requests.counted} pull requests, ${A.pull_requests.states.merged} were merged.</p>`],
+];
+
+let at=0,paused=false;
+const icon={pause:'<svg viewBox="0 0 20 20"><path d="M4 2h4v16H4zM12 2h4v16h-4z"/></svg>',play:'<svg viewBox="0 0 20 20"><path d="M4 2l13 8-13 8z"/></svg>'};
+function story(focus){
+  const [[b,f],body]=slides[at];
+  stage.innerHTML=`<section class="story ${paused?'paused':''}" style="--b:${b};--f:${f}" aria-label="Slide ${at+1} of ${slides.length}">
+  <header><div class="bars">${slides.map((_,i)=>`<i class="${i<at?'done':i===at?'now':''}"></i>`).join('')}</div>
+  <div class="top"><b>2026 so far</b><button id="pause" aria-label="${paused?'Play':'Pause'}">${paused?icon.play:icon.pause}</button><button id="skip">Skip to summary</button></div></header>
+  <div class="zones"><button class="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><button class="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
+  <div class="slide">${body()}</div></section>`;
+  const on=(s,fn)=>stage.querySelector(s)?.addEventListener('click',fn);
+  on('.prev',()=>move(-1,'.prev'));on('.next',()=>move(1,'.next'));on('#skip',()=>location.hash='summary');on('#pause',toggle);
+  on('#another',()=>{quip=(quip+1)%R.comparisons.length;stage.querySelector('.say').textContent=R.comparisons[quip].text;stage.querySelector('.say+p').textContent=R.comparisons[quip].note;if(!paused)toggle()});
+  stage.querySelector('.now').addEventListener('animationend',()=>move(1));
+  if(focus)stage.querySelector(focus)?.focus({preventScroll:true});
+  if(!calm.matches)stage.querySelectorAll('[data-count]').forEach(count);
+}
+function toggle(){paused=!paused;stage.querySelector('.story').classList.toggle('paused',paused);const b=stage.querySelector('#pause');b.innerHTML=paused?icon.play:icon.pause;b.setAttribute('aria-label',paused?'Play':'Pause')}
+function move(by,focus){at=Math.max(0,at+by);if(at>=slides.length)location.hash='summary';else story(focus)}
+function count(el){const to=+el.dataset.count,t0=performance.now();const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/1100));el.textContent=n(Math.round(to*(1-(1-k)**3)));if(k<1&&el.isConnected)requestAnimationFrame(step)};requestAnimationFrame(step)}
+
+const page=(mood,h,p,extra='',cls='')=>()=>{stage.innerHTML=`<section class="page ${cls}"><div>${img(mood)}<h1>${h}</h1><p>${p}</p>${extra}</div></section>`};
+const form=label=>`<form><label><span>github.com/</span><input id="user" aria-label="GitHub username" placeholder="username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="39"></label><button class="btn">${label}</button></form>`;
+const btn=(to,t,plain='')=>`<a class="btn ${plain}" href="#${to}">${t}</a>`;
+
+function summary(){
+  const other=100-R.languages.reduce((s,l)=>s+l.percent,0);
+  const cell=(v,k,cls='')=>`<div class="${cls}"><span class="num">${v}</span>${k}</div>`;
+  stage.innerHTML=`<section class="sum"><div>
+  <div class="head">${img('happy')}<div><h1>${R.user.login}'s 2026 so far</h1><small>Updated 5 minutes ago</small></div><select class="pick" id="year" aria-label="Year">${R.user.years.map(v=>`<option>${v}</option>`).join('')}</select></div>
+  <div class="grid">
+  ${cell(n(T.contributions),`contributions, up from ${P.contributions} by this day last year`,'hero wide')}
+  ${cell(n(T.commits),'commits','half')}${cell(T.pull_requests,'pull requests','half')}
+  <div class="full">${graph(['var(--empty)','light-dark(#b5dfae,#3f7a4e)','light-dark(#74bd72,#5ea763)','light-dark(#3f8a4a,#8fd487)','light-dark(#14522c,#f6cf78)'])}</div>
+  ${cell(R.active_days,'active days')}${cell(R.longest_streak,'day streak')}${cell('Nov 21',`busiest, with ${R.busiest_days.count}`)}${cell(R.top_weekday.name+'s','busiest weekday','half')}
+  ${cell(R.top_month.name,`best month, ${R.top_month.average} a day`,'half')}${cell(R.top_repo.name.split('/')[1],`top repo, ${R.top_repo.commits} commits`,'repo')}
+  <div class="wide"><div class="stack">${R.languages.map(l=>`<i style="width:${l.percent}%;background:${l.color}"></i>`).join('')}</div><div class="key">${R.languages.map(l=>`<span><i style="background:${l.color}"></i>${l.name} ${Math.round(l.percent)}%</span>`).join('')}<span><i style="background:#b9b1a5"></i>Other ${Math.round(other)}%</span></div></div>
+  </div>
+  <div class="row"><a class="btn" href="#recap">Replay</a><button class="btn plain" id="copy">Copy link</button>${btn('home','Someone else','plain')}</div>
+  </div></section>`;
+  stage.querySelector('#copy').onclick=e=>{e.target.textContent='Copied (pretend)'};
+  stage.querySelector('#year').onchange=()=>{location.hash='empty'};
+}
+
+const screens={
+ home:['Home',page('main','Your year in code, wrapped',"Enter a GitHub username. No account needed, and he won't tell Santa.",form('Wrap it')+'<small>Not affiliated with GitHub.</small>','home')],
+ loading:['Loading',page('deadpan','Checking the list. Twice.',"Asking GitHub about ansonnchan. This usually takes a few seconds.",'','load')],
+ recap:['Recap',()=>{at=0;paused=false;story()}],
+ summary:['Summary',summary],
+ empty:['Empty year',page('deadpan','Your GitHub was feeling a little shy',"No public contributions found for 2024.",`<div class="row">${btn('recap','See 2025 instead')}${btn('summary','Pick another year','plain')}</div>`)],
+ unknown:['Unknown user',page('puzzled',"He's not on the list",'GitHub has no user called <b>ansonchann</b>. Check the spelling?',form('Try again'))],
+ limit:['Too many lookups',page('angry','Easy there',"You've opened a lot of new recaps. Give it a minute, then try again.",`<div class="row">${btn('recap','Try again')}</div>`)],
+ busy:['Busy',page('deadpan','The workshop is packed',"Lots of people are asking for recaps right now. Try again in a minute.",`<div class="row">${btn('recap','Try again')}</div>`)],
+ down:['GitHub down',page('angry',"GitHub isn't answering",'Not your fault, and not ours either. Try again in a bit.',`<div class="row">${btn('recap','Try again')}</div>`)],
+};
+dev.innerHTML='<span>Mockup screens</span>'+Object.entries(screens).map(([k,[t]])=>`<a href="#${k}">${t}</a>`).join('');
+let wait;
+function show(){
+  clearTimeout(wait);
+  const k=location.hash.slice(1) in screens?location.hash.slice(1):'home';
+  dev.querySelectorAll('a').forEach(a=>a.getAttribute('href')==='#'+k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  screens[k][1]();
+  if(k==='loading')wait=setTimeout(()=>location.hash='recap',3000);
+}
+addEventListener('hashchange',show);
+stage.addEventListener('submit',e=>{e.preventDefault();location.hash='loading'});
+addEventListener('keydown',e=>{
+  if(!stage.querySelector('.story'))return;
+  if(e.key==='ArrowRight')move(1);else if(e.key==='ArrowLeft')move(-1);
+  else if(e.key===' '&&!e.target.closest('button,a')){e.preventDefault();toggle()}
+});
+show();
+}
+</script>
+</body>
+</html>
