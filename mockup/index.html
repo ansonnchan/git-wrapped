@@ -118,10 +118,16 @@ form .go{text-decoration-color:transparent}
 .slide .graph{margin:clamp(6px,1.6vh,14px) 0}.slide .graph text{font-size:17px}
 .graph g{animation:show .5s backwards}
 @keyframes show{from{opacity:0}}
-.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;width:100%;height:min(27vh,210px);font-size:13px}
-.months div{display:flex;flex-direction:column;justify-content:flex-end;gap:5px}
-.months i{display:block;border-radius:4px 4px 0 0;background:#6f8ba3;min-height:3px;transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.7,.2,1) backwards}
-.months .best{color:var(--amber)}.months .best i{background:var(--amber)}
+.months{--h:min(27vh,215px);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:end;width:100%;height:calc(var(--h) + 34px);padding:0 6px;position:relative;font-size:13px}
+/* the snow they stand in, right across the card */
+.months::before{content:"";position:absolute;inset:auto -16px 0;height:44px;background:linear-gradient(#c5d3e0,#8fa5ba 45%,#8fa5ba00);clip-path:polygon(0 22%,12% 10%,27% 4%,42% 12%,58% 22%,74% 14%,88% 3%,100% 8%,100% 100%,0 100%)}
+.months div{position:relative;display:grid;grid-template-columns:100%;justify-items:center;color:#1b2a3d}
+.months b{height:28px;display:grid;align-items:center;font-weight:600;position:relative;z-index:3}
+.months i{--t:calc(var(--v)*var(--h));position:relative;display:block;height:max(12px,var(--t));width:calc(var(--t)*.34 + 12px);margin-bottom:-3px;transform-origin:bottom;animation:grow .8s cubic-bezier(.2,.8,.3,1.1) backwards}
+.months img{position:absolute;inset:0;width:100%;height:100%}
+.months .best{z-index:2}
+.months .best img+img{animation:show .7s 1.3s backwards}
+.months .best::before{content:"";position:absolute;inset:auto -34px 2px;height:46px;background:radial-gradient(#ffc67db0,#ffc67d00 68%)}
 @keyframes grow{from{transform:scaleY(0)}}
 .langs{display:grid;gap:clamp(5px,1.1vh,9px);width:100%;font-size:15px}
 .langs div{position:relative;display:flex;justify-content:space-between;align-items:center;height:clamp(28px,5.2vh,40px);padding:0 14px;border-radius:99px;overflow:hidden;background:#f8ecd814}
@@ -243,7 +249,7 @@ const slides=[
  [4,'deadpan','peek',()=>`${title('What it was made of')}<div class="tiles">${[['commits',T.commits],['pull requests',T.pull_requests],['issues',T.issues],['reviews',T.reviews]].map(([k,v])=>`<div><span class="num" data-count="${v}">${n(v)}</span>${k}</div>`).join('')}</div><p>Another ${n(T.private)} were private. We didn\u2019t ask.</p>`],
  [4.5,'happy','right',()=>`${title('Days you showed up')}${word(R.active_days+' days')}<p>Out of ${R.days.length} so far.</p>${graph(['#ffffff17','#4f6f86','#8aa8a6','#d3c48e','#ffc67d'])}<p>${R.longest_streak} of them were in a row. Weekends included.</p>`],
  [4.5,'puzzled','left',()=>`${title('Your biggest day')}${word(day(R.busiest_days.dates[0]))}<p>${R.busiest_days.count} contributions in one day</p><hr>${title('Your usual busiest day')}<h2>${R.top_weekday.name}</h2><p>Weekends are for resting, allegedly.</p>`],
- [4,'happy','peek',()=>`${title('Your best month')}${word(R.top_month.name)}<div class="months" role="img" aria-label="Average contributions a day by month">${months.map(([m,v],i)=>{const best=m===R.top_month.name;return `<div class="${best?'best':''}">${best?v:''}<i style="height:${v/R.top_month.average*76}%;animation-delay:${.3+i*.04}s"></i>${m[0]}</div>`}).join('')}</div><p>${R.top_month.average} contributions a day, on average</p>`],
+ [4,'happy','peek',()=>`${title('Your best month')}${word(R.top_month.name)}<div class="months" role="img" aria-label="Average contributions a day by month">${months.map(([m,v],i)=>{const best=m===R.top_month.name,tree=k=>`<img src="scene/${k}.webp" alt="">`;return `<div class="${best?'best':''}">${v?`<i style="--v:${v/R.top_month.average};animation-delay:${.25+i*.05}s">${tree(best||i%2?'pine-tall':'pine')}${best?tree('pine-lit'):''}</i>`:''}<b>${m[0]}</b></div>`}).join('')}</div><p>${R.top_month.average} contributions a day, on average</p>`],
  [4.5,'deadpan','right',()=>`<h2>You\u2019ve done work in ${T.repos_with_commits} repositories.</h2><hr>${title('Your favourite repository is')}${word(repo)}<p>${R.top_repo.commits} commits. The others noticed.</p>`],
  [4,'main','peek',()=>`${title('What you wrote most')}${word(R.languages[0].name)}<div class="langs">${R.languages.map((l,i)=>`<div><i style="width:${l.percent/R.languages[0].percent*100}%;background:color-mix(in srgb,${l.color} 62%,#1b2a3d);animation-delay:${.3+i*.08}s"></i><span>${logo(l.name)}${l.name}</span><span>${l.percent}%</span></div>`).join('')}</div>`],
  [5,'puzzled','right',()=>`${title('Put another way')}<h2 class="say">${R.comparisons[quip].text}</h2><p>${R.comparisons[quip].note}</p>`],
