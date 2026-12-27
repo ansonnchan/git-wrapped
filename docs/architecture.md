@@ -57,15 +57,16 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 | DynamoDB record | Key | Contents |
 | --- | --- | --- |
 | Recap cache | GitHub ID, period, start date | Stats, personality, roast, prompt version, expiry |
-| Username lookup | Lowercase username | GitHub ID, avatar, expiry |
+| Activity cache | GitHub ID, period, start date | Stars, pull request outcomes, reviews, expiry |
+| Username lookup | Lowercase username | GitHub ID, avatar, years to show, expiry |
 | Shared recap | Random share ID | Snapshot the user chose to share |
-| Fetch lock | Lowercase username, period, start date | Short expiry |
+| Fetch lock | Same key as the record being fetched | Short expiry |
 | Rate limits and quota | Visitor or global key | Remaining allowance, last refill |
 | Visitor | Random anonymous ID | First seen date, used to count people |
 | Percentiles | Metric, period, start date | Percentile breakpoints and sample size |
 
-- **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. A period keeps the 1 hour expiry until 2 days after it ends, so late contributions are not missed for a month. Shared recaps stay until the user removes them or the project shuts down. An expired recap is simply fetched from GitHub again. DynamoDB deletes expired items late, so check the expiry time on every read.
-- **Coalescing:** a conditional write takes the fetch lock, so simultaneous requests for one recap cause a single GitHub fetch. It uses the username because the GitHub ID is not known until the first fetch finishes.
+- **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. A period keeps the 1 hour expiry until 2 days after it ends, so late contributions are not missed for a month. Shared recaps stay until the user removes them or the project shuts down. An expired recap is simply fetched from GitHub again. DynamoDB deletes expired items late, so check the expiry time on every read. Username lookups last 1 day, so a renamed account or a new year shows up quickly.
+- **Coalescing:** a conditional write takes the fetch lock, so simultaneous requests for one recap cause a single GitHub fetch.
 - **Fallback:** show stale data if GitHub fails, and wait 30 seconds before trying that recap again. Remember unknown usernames for 10 minutes.
 - **Quota pause:** stop new fetches for everyone when GitHub's allowance runs low or it asks us to slow down. Cached recaps keep working.
 

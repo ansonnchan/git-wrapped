@@ -40,10 +40,10 @@ The website isn't live yet, but you can run the API. You need [uv](https://docs.
 
 ```bash
 cd api
-uv run --env-file ../.env uvicorn app.main:app --reload
+uv run --env-file ../.env python local.py
 ```
 
-Open <http://localhost:8000/docs> and try a username.
+Open <http://localhost:8000/docs> and try a username. The cache runs in memory, so you don't need an AWS account.
 
 ## Docs
 
