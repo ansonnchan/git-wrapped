@@ -46,7 +46,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 
 - Commits count on the default branch or `gh-pages`, not in forks, with a linked email.
 - Without sign-in, private work shows only as counts, and only if the user publishes it. Zero does not prove there is none.
-- With `read:user` sign-in, private work is included in the normal totals and calendar, even if the user hides it on their profile. The separate private count becomes 0, so work out the private share by comparing with the signed-out result.
+- With `read:user` sign-in, private work is included in the normal totals and calendar, even if the user hides it on their profile. The separate private count becomes 0, so work out the private share by comparing with the signed-out result. That can be up to an hour old, so very recent public work may briefly count as private. New private repos are counted, but arrive as `null`.
 - Joining GitHub adds 1 to the calendar on that day. Subtract it before working out streaks, Ghost or who is active.
 - Commits by repository cover at most 100 repos, so breakdowns for very busy accounts can be incomplete.
 - Commit timezones vary, so weekend labels are approximate.
@@ -76,6 +76,19 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 - **Quota pause:** stop new fetches for everyone when GitHub refuses a request or fewer than 100 points are left. Wait as long as GitHub says, or at least a minute. Cached recaps keep working.
 - **Visitor limits:** each visitor gets 30 new fetches, refilled at one a minute. A first look at someone takes up to 3. Cached recaps are free. Visitors are told apart by IP address, so people on one shared network share an allowance.
 - **Logs:** one line per request with the route, status, time, cache result and GitHub calls, but no usernames or addresses.
+
+## Sign-in
+
+1. `/auth/login` sends the visitor to GitHub with a `state` and a PKCE challenge, and keeps both secrets in a 10 minute encrypted cookie.
+2. `/auth/callback` checks the `state`, swaps the code for a token and puts it in an encrypted cookie for 8 hours. Its page tells the first tab where to go, using a `BroadcastChannel`, then closes itself.
+3. Next.js sends the token to the API only for the visitor's own recap. The API also asks GitHub whether the token belongs to that person (`isViewer`).
+4. The API fetches the public and private recaps at the same time. The private one is fetched on every visit, which took about 2 seconds for one real account.
+5. `/auth/logout` deletes the cookie and cancels the token at GitHub.
+
+- If GitHub refuses a visitor's token, only that visitor is affected. It never pauses fetches for everyone.
+- If the token was cancelled at GitHub, the visitor sees their public recap.
+- Without the three settings in `web/.env.example`, the sign-in link is hidden.
+- Use a separate OAuth app for the live site, so a leaked local secret cannot be used there.
 
 ## Privacy and security
 

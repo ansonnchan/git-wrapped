@@ -32,12 +32,20 @@ The website does not show merged pull requests or starred repos, so it does not 
 - **Calendar year** is the main view, such as "2026 Wrapped". A new year opens on December 1, shown as "2027 so far" until it ends. Until then the site shows the year before.
 - **Yearly only:** the website shows years. The API also supports calendar months, but the website does not use them.
 - **Two years at most:** there is no year picker. The summary has a small link to the year before. The website starts at 2025, so older addresses open the latest year instead.
-- **Empty years:** hidden private work also looks empty, so say "No public contributions found" and keep the joke gentle, such as "Your GitHub was feeling a little shy." From phase 1B, invite the user to sign in to include private work. Only a signed-in user gets the harsher lines, such as "A remarkably productive year of doing absolutely nothing."
+- **Empty years:** hidden private work also looks empty, so say "No public contributions found" and keep the joke gentle, such as "Your GitHub was feeling a little shy." Invite the user to sign in to include private activity. Only a signed-in user gets the harsher line, "A remarkably productive year of doing absolutely nothing."
 - Rankings start with 2026. Earlier years show the full recap without them, since ranking them would mean crawling those years for the whole sample.
 - An unfinished period is compared with the same number of days in the previous one.
 - Periods start and end in UTC.
 
 Everything works anonymously. GitHub sign-in is optional and only adds private contributions to the counts and calendar.
+
+## Signing in
+
+- The link is under the name box, at the bottom of the summary and on empty years. It has no GitHub logo, because the one in the corner already means "see the code".
+- GitHub opens in a small window, which closes itself. The page behind it then goes to the visitor's own recap. Phones, and Chrome in full screen on a Mac, may open a tab instead.
+- Private work only shows on the visitor's own recap. Everyone else's stays public.
+- The favourite repo and languages still cover public work only, so those cards say "public".
+- New private repos are counted, but GitHub hides whether they are empty, so the line about empty repos is left out.
 
 ## Personalities
 

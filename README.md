@@ -28,7 +28,8 @@ I couldn't find an official one from GitHub, so I'm making my own.
 - **Your habits:** contribution graph, longest streak, busiest days, top repo and languages
 - **Fun comparisons:** "If every contribution were a page, you'd have read *The Great Gatsby* 11 times."
 - **Your coding personality:** one of twelve, such as Streak Goblin or Hibernator
-- **Coming later:** signing in with GitHub to include private work, and how you rank against other developers
+- **Private work, if you like:** sign in with GitHub to count it. It is never saved, and private repo names never show
+- **Coming later:** how you rank against other developers
 
 ## Tech stack
 
@@ -54,6 +55,8 @@ npm run dev
 ```
 
 Open <http://localhost:3000> and enter a username. The cache runs in memory, so you don't need an AWS account.
+
+Signing in is optional. To turn it on, [register an OAuth app](https://github.com/settings/applications/new) with `http://localhost:3000/auth/callback` as its redirect URI, copy `web/.env.example` to `web/.env.local` and fill in the last three values.
 
 ## Credits
 
