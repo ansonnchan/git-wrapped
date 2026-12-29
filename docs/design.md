@@ -34,10 +34,18 @@ The website does not show merged pull requests or starred repos, so it does not 
 - **Two years at most:** there is no year picker. The summary has a small link to the year before. The website starts at 2025, so older addresses open the latest year instead.
 - **Empty years:** hidden private work also looks empty, so say "No public contributions found" and keep the joke gentle, such as "Your GitHub was feeling a little shy." Invite the user to sign in to include private activity. Only a signed-in user gets the harsher line, "A remarkably productive year of doing absolutely nothing."
 - Rankings start with 2026. Earlier years show the full recap without them, since ranking them would mean crawling those years for the whole sample.
+- Everyone is ranked against active developers in 2026. A later year that is not over is compared with the same point in 2026.
 - An unfinished period is compared with the same number of days in the previous one.
 - Periods start and end in UTC.
 
 Everything works anonymously. GitHub sign-in is optional and only adds private contributions to the counts and calendar.
+
+## Rankings
+
+- Contributions, active days, longest streak and, for finished years, pull requests.
+- Only show a ranking that beats at least half of active developers. Never point out a low one.
+- "Active" means at least one contribution a month so far, not counting joining GitHub. Anyone below that has no rankings.
+- Rankings use public work only, even when signed in, because that is all we know about everyone else.
 
 ## Signing in
 

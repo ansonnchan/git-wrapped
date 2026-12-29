@@ -5,6 +5,7 @@ from typing import Any, Callable
 
 from app.comparisons import get_comparisons
 from app.personality import get_personality, outside_pull_requests
+from app.rankings import get_rankings
 
 FIRST_YEAR = 1970  # commits can be dated before GitHub existed, but git dates start here
 ONE_DAY = timedelta(days=1)
@@ -172,4 +173,7 @@ def build_recap(
     # the cutoffs are for whole years
     outside = outside_pull_requests(current["pullRequestContributionsByRepository"], user_id)
     recap["personality"] = None if period.month else get_personality(recap, outside, public_commits)
+    numbers = current_totals | {"active_days": recap["active_days"], "longest_streak": recap["longest_streak"]}
+    joined = current["joinedGitHubContribution"] is not None
+    recap["rankings"] = {} if period.month else get_rankings(numbers, joined, period.end, period.finished)
     return recap

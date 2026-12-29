@@ -1,8 +1,10 @@
 import json
 import random
+from datetime import date
 
 import pytest
 
+from app import rankings
 from app.rankings import PERCENTS
 from benchmark import find, percentiles, pipeline
 
@@ -70,3 +72,18 @@ def test_reads_only_people_with_numbers() -> None:
     pipeline.save(database, [person, {"id": 2, "status": "Failed"}, {"id": 3, "status": "Missing"}])
     assert percentiles.read_people(database) == [(2, True, [1, 0])]
     assert json.dumps([1, 0]) == database.execute("SELECT days FROM years WHERE id = 1").fetchone()[0]
+
+
+def test_the_api_reads_what_we_save(monkeypatch: pytest.MonkeyPatch) -> None:
+    chance = random.Random(3)
+    people = [(0, False, [chance.choice([0, 0, person % 9]) for _ in range(60)]) for person in range(300)]
+    saved = json.loads(json.dumps(percentiles.work_out(people)))
+    monkeypatch.setattr(rankings, "load", lambda: saved)
+
+    # check every claim by counting. February 14 is day 45
+    totals = [total for *_, counts in people if (total := sum(counts[:45])) >= 2]
+    for mine in range(2, max(totals) + 10):
+        numbers = {"contributions": mine, "active_days": 0, "longest_streak": 0}
+        percent = rankings.get_rankings(numbers, False, date(2027, 2, 14), False).get("contributions")
+        beaten = 100 * sum(total < mine for total in totals) / len(totals)
+        assert percent == (min(int(beaten), 99) if beaten >= 50 else None)

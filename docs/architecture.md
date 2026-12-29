@@ -67,7 +67,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 | Visitor | Random anonymous ID | First seen date, used to count people |
 
 - **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. A period keeps the 1 hour expiry until 2 days after it ends, so late contributions are not missed for a month. An expired recap is fetched from GitHub again. DynamoDB deletes old items late, so check the expiry time on every read. Username lookups last 1 day, so a renamed account or a new year shows up quickly.
-- **Personality:** worked out when a recap is fetched and saved with it. After changing a cutoff, raise `VERSION` in `api/app/cache.py`, or saved recaps keep the old result.
+- **Personality and rankings:** worked out when a recap is fetched and saved with it. After changing a cutoff or `rankings.json`, raise `VERSION` in `api/app/cache.py`, or saved recaps keep the old result.
 - **Coalescing:** a conditional write takes the fetch lock, so simultaneous requests for one recap cause a single GitHub fetch.
 - **Fallback:** show stale data if GitHub fails, and wait 30 seconds before trying that recap again. Expired data is kept for 7 more days for this, and each recap says when it was last updated. Remember unknown usernames for 10 minutes.
 - **While refreshing:** if an expired recap is already being fetched, show the old one instead of making others wait.

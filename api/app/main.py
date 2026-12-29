@@ -158,6 +158,8 @@ def recap(
         return {"user": user, "includes_private": False, "private_failed": False, **public}
     private = build_recap(user["id"], data["current"], data["previous"], period, public["totals"])
     private |= {"updated_at": now(), "nearest_active_year": public["nearest_active_year"]}
+    # everyone they are ranked against only has public numbers
+    private["rankings"] = public["rankings"]
     return {"user": user, "includes_private": True, "private_failed": False, **private}
 
 

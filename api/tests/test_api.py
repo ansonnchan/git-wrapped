@@ -10,7 +10,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app import cache, limits
+from app import cache, limits, rankings
 from app.main import app, get_today, handler
 from local import TABLE
 from tests.test_recap import make_collection, make_days
@@ -358,6 +358,16 @@ def test_signing_in_adds_private_work_without_saving_it(fake_github: FakeGitHub)
     # it is fetched again every time
     client.get("/users/someone/recap?year=2026", headers=SIGNED_IN)
     assert fake_github.tokens[3:] == ["visitor"]
+
+
+def test_signing_in_ranks_public_work_only(fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
+    # 30 public contributions beat 60%. their 100 with private work would beat 99%
+    needed = {"contributions": range(20, 70), "active_days": range(1, 51), "longest_streak": range(1, 51)}
+    monkeypatch.setattr(rankings, "load", lambda: {"pull_requests": range(50, 100), "days": [needed]})
+    fake_github.reply = private_reply(fake_github)
+    mine = client.get("/users/someone/recap?year=2026", headers=SIGNED_IN).json()
+    assert mine["totals"]["contributions"] == 100
+    assert mine["rankings"] == {"contributions": 60, "active_days": 52, "longest_streak": 50}
 
 
 def test_someone_elses_recap_stays_public(fake_github: FakeGitHub) -> None:
