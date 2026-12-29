@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Personality, Recap, Totals } from './api.ts';
-import { ago, changeBadge, changeFrom, changeLine, clock, createdLine, lastYearJoke, lastYearLine, madeOfLine, personalityWords, streakLine, weekdayLine } from './words.ts';
+import { ago, changeBadge, changeFrom, changeLine, clock, createdLine, lastYearJoke, lastYearLine, madeOfLine, personalityWords, repoName, streakLine, weekdayLine } from './words.ts';
 
 const none: Totals = {
   contributions: 0, commits: 0, pull_requests: 0, issues: 0, reviews: 0, private: 0, repos_with_commits: 0, repos_created: 0,
@@ -15,6 +15,11 @@ const recap = ({ totals, previous_totals, ...rest }: Changes): Recap => ({
   ...rest,
   totals: { ...none, ...totals },
   previous_totals: { ...none, ...previous_totals },
+});
+
+test('repos under another name keep their owner', () => {
+  assert.equal(repoName('octocat/hello', 'Octocat'), 'hello');
+  assert.equal(repoName('github/hello', 'octocat'), 'github/hello');
 });
 
 test('percentage change, with nothing to divide by and huge jumps', () => {

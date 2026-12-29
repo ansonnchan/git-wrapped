@@ -157,7 +157,7 @@ function Repos({ recap }: { recap: Recap }) {
         <>
           <hr />
           <Title>Your favourite repository is</Title>
-          <Word>{top.name.split('/')[1]}</Word>
+          <Word>{words.repoName(top.name, recap.user.login)}</Word>
           <p>{words.count(top.commits, 'commit')}.{totals.repos_with_commits > 1 && ' The others noticed.'}</p>
         </>
       )}

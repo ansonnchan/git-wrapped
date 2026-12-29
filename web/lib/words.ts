@@ -6,6 +6,12 @@ export const count = (n: number, thing: string, things = `${thing}s`) => `${numb
 export const yearOf = (recap: Recap) => Number(recap.start.slice(0, 4));
 export const yearLabel = (recap: Recap) => (recap.finished ? `${yearOf(recap)}` : `${yearOf(recap)} so far`);
 
+/** Such as "tokenholic", or "owner/tokenholic" when the repo is not under their own name. */
+export function repoName(fullName: string, login: string) {
+  const [owner, name] = fullName.split('/');
+  return owner.toLowerCase() === login.toLowerCase() ? name : fullName;
+}
+
 export function dayName(date: string, month: 'long' | 'short') {
   return new Date(date).toLocaleDateString('en-US', { month, day: 'numeric', timeZone: 'UTC' });
 }

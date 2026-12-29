@@ -29,7 +29,7 @@ export function Summary({ recap, onReplay }: { recap: Recap; onReplay: () => voi
   const other = otherYear(words.yearOf(recap), user.years, new Date());
   const personality = words.personalityWords(recap);
   const tied = busiest && busiest.dates.length > 1 ? busiest.dates.length : 0;
-  const repoName = repo?.name.split('/')[1] ?? '';
+  const repoName = repo ? words.repoName(repo.name, user.login) : '';
   const rest = 100 - languages.reduce((sum, { percent }) => sum + percent, 0);
   const shares = languages.map(({ name, color, percent }) => ({ name, color: color ?? GREY, percent }));
   if (rest >= 0.5) shares.push({ name: 'Other', color: GREY, percent: rest });
