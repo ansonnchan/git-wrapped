@@ -36,7 +36,7 @@ class FakeGitHub:
         errors = [{"type": "NOT_FOUND"} for node in nodes if node is None]
         return httpx.Response(200, json={"data": {"nodes": nodes}} | ({"errors": errors} if errors else {}))
 
-    numbers = {find.node_id(number): number for number in range(1, NEWEST + 1)}
+    numbers = {github.node_id(number): number for number in range(1, NEWEST + 1)}
 
     @staticmethod
     def account(number: int) -> dict[str, Any] | None:
@@ -79,7 +79,7 @@ def database() -> sqlite3.Connection:
 
 def test_node_id_matches_github() -> None:
     # octocat's account
-    assert find.node_id(583231) == "U_kgDOAAjmPw"
+    assert github.node_id(583231) == "U_kgDOAAjmPw"
 
 
 def test_joining_github_is_not_being_active() -> None:

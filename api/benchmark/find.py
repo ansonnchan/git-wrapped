@@ -3,16 +3,14 @@
 uv run --env-file ../.env python -m benchmark.find [how many people]
 """
 
-import base64
 import random
 import sqlite3
 import sys
-import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from benchmark.github import CrawlStopped, QueryFailed, query
+from benchmark.github import CrawlStopped, QueryFailed, ask_in_halves, node_id, query
 
 YEAR = 2026
 TARGET = 50_000
@@ -42,12 +40,6 @@ def open_database(path: Path | str) -> sqlite3.Connection:
     return database
 
 
-def node_id(number: int) -> str:
-    """GitHub's own ID for an account number, so we can ask without knowing the username."""
-    packed = b"\x92\x00\xce" + number.to_bytes(4, "big")
-    return "U_" + base64.urlsafe_b64encode(packed).decode().rstrip("=")
-
-
 def newest_account() -> int:
     since = datetime.now(UTC) - timedelta(days=2)
     found = query(NEWEST_QUERY, search=f"created:>={since:%Y-%m-%d}")["search"]["nodes"]
@@ -74,24 +66,13 @@ def read_account(number: int, node: dict[str, Any] | None) -> Account:
     return number, "User", stats["contributionCalendar"]["totalContributions"] - joined
 
 
-def check(numbers: list[int], retry: bool = True) -> list[Account]:
-    try:
-        data = query(
-            CHECK_QUERY,
-            ids=[node_id(number) for number in numbers],
-            **{"from": f"{YEAR}-01-01T00:00:00Z"},
-            to=f"{YEAR}-12-31T23:59:59Z",
-        )
-    except QueryFailed:
-        if len(numbers) > 1:
-            half = len(numbers) // 2
-            return check(numbers[:half]) + check(numbers[half:])
-        if retry:
-            time.sleep(60)  # github may be having a bad moment
-            return check(numbers, retry=False)
-        # keep a record, since losing very busy people would skew the results
-        return [(numbers[0], "Failed", None)]
-    return [read_account(number, node) for number, node in zip(numbers, data["nodes"], strict=True)]
+def check(numbers: list[int]) -> list[Account]:
+    def ask(some: list[int]) -> list[Account]:
+        ids = [node_id(number) for number in some]
+        data = query(CHECK_QUERY, ids=ids, **{"from": f"{YEAR}-01-01T00:00:00Z"}, to=f"{YEAR}-12-31T23:59:59Z")
+        return [read_account(number, node) for number, node in zip(some, data["nodes"], strict=True)]
+
+    return ask_in_halves(numbers, ask, lambda number: (number, "Failed", None))
 
 
 def count_active(database: sqlite3.Connection) -> int:

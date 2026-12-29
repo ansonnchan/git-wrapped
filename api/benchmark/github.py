@@ -1,5 +1,7 @@
+import base64
 import os
 import time
+from collections.abc import Callable
 from typing import Any
 
 import httpx
@@ -16,6 +18,12 @@ class QueryFailed(Exception):
 
 class CrawlStopped(Exception):
     pass
+
+
+def node_id(number: int) -> str:
+    """GitHub's own ID for an account number, so we can ask without knowing the username."""
+    packed = b"\x92\x00\xce" + number.to_bytes(4, "big")
+    return "U_" + base64.urlsafe_b64encode(packed).decode().rstrip("=")
 
 
 def query(text: str, **variables: Any) -> dict[str, Any]:
@@ -64,3 +72,20 @@ def query(text: str, **variables: Any) -> dict[str, Any]:
         if response.status_code != 200 or problems or not body.get("data"):
             raise QueryFailed(f"status {response.status_code}, errors {problems}")
         return body["data"]
+
+
+def ask_in_halves[T](
+    numbers: list[int], ask: Callable[[list[int]], list[T]], failed: Callable[[int], T], retry: bool = True
+) -> list[T]:
+    """Ask about everyone at once, or about fewer at a time if that is too much."""
+    try:
+        return ask(numbers)
+    except QueryFailed:
+        if len(numbers) > 1:
+            half = len(numbers) // 2
+            return ask_in_halves(numbers[:half], ask, failed) + ask_in_halves(numbers[half:], ask, failed)
+        if retry:
+            time.sleep(60)  # github may be having a bad moment
+            return ask_in_halves(numbers, ask, failed, retry=False)
+        # keep a record, since losing very busy people would skew the results
+        return [failed(numbers[0])]
