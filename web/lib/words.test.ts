@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Personality, Recap, Totals } from './api.ts';
-import { ago, changeBadge, changeFrom, changeLine, clock, createdLine, lastYearJoke, lastYearLine, madeOfLine, personalityWords, repoName, streakLine, weekdayLine } from './words.ts';
+import { ago, bestRanking, changeBadge, changeFrom, changeLine, clock, createdLine, lastYearJoke, lastYearLine, madeOfLine, personalityWords, repoName, streakLine, topPercent, weekdayLine } from './words.ts';
 
 const none: Totals = {
   contributions: 0, commits: 0, pull_requests: 0, issues: 0, reviews: 0, private: 0, repos_with_commits: 0, repos_created: 0,
@@ -11,7 +11,7 @@ const recap = ({ totals, previous_totals, ...rest }: Changes): Recap => ({
   user: { login: 'octocat', avatar: '', years: [2026] },
   includes_private: false, private_failed: false, start: '2026-01-01', end: '2026-12-27', finished: false,
   empty_repos_created: 0, longest_streak: 0, busiest_days: null, active_days: 0, top_weekday: null, top_month: null,
-  month_averages: {}, top_repo: null, languages: [], comparisons: [], days: [], personality: null, updated_at: '',
+  month_averages: {}, top_repo: null, languages: [], comparisons: [], days: [], personality: null, rankings: {}, updated_at: '',
   ...rest,
   totals: { ...none, ...totals },
   previous_totals: { ...none, ...previous_totals },
@@ -124,4 +124,21 @@ test('signed in, private work is already in the tiles', () => {
   assert.equal(lastYearLine(recap({ includes_private: true })), 'No contributions by this day last year.');
   assert.equal(lastYearLine(recap({})), 'No public contributions by this day last year.');
   assert.equal(createdLine(recap({ totals: { repos_created: 3 }, empty_repos_created: null })), 'You started 3 this year.');
+});
+
+test('the ranking card picks their best one', () => {
+  const totals = { contributions: 1978, pull_requests: 1 };
+  const best = (rankings: Recap['rankings'], rest: Changes = {}) => bestRanking(recap({ totals, longest_streak: 41, rankings, ...rest }));
+  assert.equal(best({}), null);
+  assert.deepEqual(best({ active_days: 70, contributions: 80, longest_streak: 75 }), { percent: 80, thing: '1,978 contributions', than: 'more than' });
+  assert.deepEqual(best({ contributions: 80, longest_streak: 81 }), { percent: 81, thing: 'A 41-day streak', than: 'longer than' });
+  assert.equal(best({ active_days: 80, pull_requests: 80 })?.thing, '1 pull request');
+  // their number includes private work, but the ranking does not
+  assert.equal(best({ contributions: 80 }, { includes_private: true })?.thing, 'Your public contributions');
+});
+
+test('beating 80% is the top 20%', () => {
+  assert.equal(topPercent(80), 'Top 20%');
+  assert.equal(topPercent(99), 'Top 1%');
+  assert.equal(topPercent(undefined), null);
 });

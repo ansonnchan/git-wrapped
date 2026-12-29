@@ -1,4 +1,4 @@
-import type { Personality, Recap } from './api';
+import type { Personality, Ranked, Recap } from './api';
 
 export const number = (n: number) => n.toLocaleString('en-US');
 export const count = (n: number, thing: string, things = `${thing}s`) => `${number(n)} ${n === 1 ? thing : things}`;
@@ -119,6 +119,39 @@ export function personalityWords({ personality, totals, busiest_days: busiest }:
   };
   return { title: TITLES[name], line: lines[name] };
 }
+
+/** The number they beat the most people with. Null when none beats half. */
+export function bestRanking(recap: Recap) {
+  const { rankings, totals, includes_private: signedIn } = recap;
+  // the first one wins a tie
+  const things: Record<Ranked, string> = {
+    contributions: count(totals.contributions, 'contribution'),
+    pull_requests: count(totals.pull_requests, 'pull request'),
+    active_days: count(recap.active_days, 'active day'),
+    longest_streak: `A ${recap.longest_streak}-day streak`,
+  };
+  // signed in, the numbers include private work but the rankings do not
+  const publicThings: Record<Ranked, string> = {
+    contributions: 'Your public contributions',
+    pull_requests: 'Your public pull requests',
+    active_days: 'Your active days in public',
+    longest_streak: 'Your public streak',
+  };
+  let best: { name: Ranked; percent: number } | null = null;
+  for (const name of Object.keys(things) as Ranked[]) {
+    const percent = rankings[name];
+    if (percent && percent > (best?.percent ?? 0)) best = { name, percent };
+  }
+  if (!best) return null;
+  return {
+    percent: best.percent,
+    thing: (signedIn ? publicThings : things)[best.name],
+    than: best.name === 'longest_streak' ? 'longer than' : 'more than',
+  };
+}
+
+/** Such as "Top 20%", for beating 80%. */
+export const topPercent = (percent: number | undefined) => (percent ? `Top ${100 - percent}%` : null);
 
 export const perDayShort = (average: number) => (average ? `${average} a day` : '<0.1 a day');
 

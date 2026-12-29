@@ -11,13 +11,13 @@ A recap includes:
 3. **Change:** contributions, commits, pull requests, issues and reviews compared with the previous year
 4. **Fun comparisons:** such as "If every contribution were a page, you'd have read *The Great Gatsby* 11 times", chosen to suit the size of the number. Each replay shows the next one.
 5. **Personality**
-6. **Benchmark (phase 2):** how the numbers rank against a sample of active developers, such as "47 pull requests, more than 92% of active developers"
+6. **Rankings:** how the numbers compare with a sample of active developers, such as "47 pull requests, more than 92% of active developers"
 
 The website does not show merged pull requests or starred repos, so it does not load `/activity`. The API still offers it.
 
 ## Website
 
-- **Story:** a phone-shaped card over a painted winter cabin scene moves through nine slides in about 40 seconds. Visitors can pause, go back and forth, or skip.
+- **Story:** a phone-shaped card over a painted winter cabin scene moves through up to ten slides in about 45 seconds. Visitors can pause, go back and forth, or skip.
 - **Summary:** the main numbers on one screen, with a Replay button. It says when the recap was last updated.
 - **Busiest day:** list every day tied for the most contributions.
 - **Loading:** on wide screens a tractor flattens the mascot's snowman. Every load is held for at least 2.4 seconds so it can be seen. Phones and visitors who prefer reduced motion never wait for it.
@@ -43,6 +43,8 @@ Everything works anonymously. GitHub sign-in is optional and only adds private c
 ## Rankings
 
 - Contributions, active days, longest streak and, for finished years, pull requests.
+- The story card shows only the best one, just before the personality. The summary shows each as "Top 20%".
+- The website does not name the year of the sample.
 - Only show a ranking that beats at least half of active developers. Never point out a low one.
 - "Active" means at least one contribution a month so far, not counting joining GitHub. Anyone below that has no rankings.
 - Rankings use public work only, even when signed in, because that is all we know about everyone else.

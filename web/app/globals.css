@@ -1110,6 +1110,42 @@ img {
   font-size: 14px;
   opacity: 0.85;
 }
+.grid .hero {
+  position: relative;
+}
+.grid .rank {
+  font-size: inherit;
+  color: var(--amber);
+  opacity: 1;
+}
+.grid .hero .rank {
+  position: absolute;
+  right: 18px;
+  bottom: clamp(9px, 1.9vh, 18px);
+}
+/* beside the number, or under it when there is no room */
+.score {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  align-items: baseline;
+  justify-content: flex-end;
+}
+/* this one is as tall as the big card beside it */
+.half:has(.score) {
+  display: flex;
+  flex-direction: column;
+}
+.half .score {
+  flex: 1;
+}
+.half .score .rank {
+  align-self: flex-end;
+}
+.score .num {
+  margin-right: auto;
+  white-space: nowrap;
+}
 .cap {
   display: flex;
   justify-content: space-between;
@@ -1220,6 +1256,10 @@ img {
   .grid .hero small {
     margin-top: 0;
     font-size: 13px;
+  }
+  .grid .hero .rank {
+    right: 11px;
+    bottom: 8px;
   }
   .cap {
     margin-bottom: 1px;

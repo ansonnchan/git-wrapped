@@ -205,6 +205,18 @@ function Comparison({ text, note }: { text: string; note: string }) {
   );
 }
 
+function Ranking({ percent, thing, than, signedIn }: { percent: number; thing: string; than: string; signedIn: boolean }) {
+  return (
+    <>
+      <Title>How you compare</Title>
+      <h2>{thing}</h2>
+      <p>{than}</p>
+      <div className="big gold"><CountUp to={percent} />%</div>
+      <p>of active developers{signedIn && ', counting public work only'}</p>
+    </>
+  );
+}
+
 function Personality({ pose, title, line }: { pose: Pose; title: string; line: string }) {
   return (
     <>
@@ -240,6 +252,13 @@ export function slidesFor(recap: Recap, replay: number): Slide[] {
     slides.push({
       name: 'comparison', seconds: 5, pose: 'puzzled', place: 'right',
       body: <Comparison {...comparisons[replay % comparisons.length]} />,
+    });
+  }
+  const ranking = words.bestRanking(recap);
+  if (ranking) {
+    slides.push({
+      name: 'ranking', seconds: 4.5, pose: 'happy', place: 'left',
+      body: <Ranking {...ranking} signedIn={recap.includes_private} />,
     });
   }
   const personality = words.personalityWords(recap);

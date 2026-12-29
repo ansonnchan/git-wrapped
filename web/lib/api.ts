@@ -11,6 +11,8 @@ export type Totals = {
   repos_created: number;
 };
 
+export type Ranked = 'contributions' | 'active_days' | 'longest_streak' | 'pull_requests';
+
 export type Average = { name: string; average: number };
 
 export type Personality =
@@ -38,6 +40,7 @@ export type Recap = {
   comparisons: { text: string; note: string }[];
   days: { date: string; count: number }[];
   personality: { name: Personality; value: number } | null; // the value is the number that earned it
+  rankings: Partial<Record<Ranked, number>>; // the percent of active developers beaten, 50 to 99, by public work
   updated_at: string;
 };
 

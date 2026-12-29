@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { useEffect, useRef, type ReactNode } from 'react';
-import type { Recap } from '../lib/api';
+import type { Ranked, Recap } from '../lib/api';
 import * as words from '../lib/words';
 import { otherYear, yearName } from '../lib/dates';
 import { Account } from './Account';
@@ -36,6 +36,11 @@ export function Summary({ recap, invite, onReplay }: { recap: Recap; invite: boo
   const shares = languages.map(({ name, color, percent }) => ({ name, color: color ?? GREY, percent }));
   if (rest >= 0.5) shares.push({ name: 'Other', color: GREY, percent: rest });
 
+  const rank = (name: Ranked) => {
+    const top = words.topPercent(recap.rankings[name]);
+    return top && <small className="rank">{top}</small>;
+  };
+
   return (
     <section className="sum" aria-label="Summary">
       <div>
@@ -60,13 +65,14 @@ export function Summary({ recap, invite, onReplay }: { recap: Recap; invite: boo
           <div className="hero wide">
             <span className="num">{words.number(totals.contributions)}</span>
             {totals.contributions === 1 ? 'contribution' : 'contributions'}
+            {rank('contributions')}
             <small>{words.changeLine(recap)}</small>
           </div>
           <Card title="Commits" className="half"><span className="num">{words.number(totals.commits)}</span></Card>
-          <Card title="Pull requests" className="half"><span className="num">{words.number(totals.pull_requests)}</span></Card>
+          <Card title="Pull requests" className="half"><div className="score"><span className="num">{words.number(totals.pull_requests)}</span>{rank('pull_requests')}</div></Card>
           <div className="full"><Graph recap={recap} /></div>
-          <Card title="Active days" note={`of ${recap.days.length}`}><span className="num">{recap.active_days}</span></Card>
-          <Card title="Longest streak"><span className="num">{words.count(recap.longest_streak, 'day')}</span></Card>
+          <Card title="Active days" note={`of ${recap.days.length}`}><div className="score"><span className="num">{recap.active_days}</span>{rank('active_days')}</div></Card>
+          <Card title="Longest streak"><div className="score"><span className="num">{words.count(recap.longest_streak, 'day')}</span>{rank('longest_streak')}</div></Card>
           {busiest && (
             <Card title={tied ? 'Biggest days' : 'Biggest day'} note={`${busiest.count} ${tied ? 'each' : 'that day'}`}>
               <span className={tied && tied <= MAX_DATES ? 'num many' : 'num'}>
@@ -103,7 +109,7 @@ export function Summary({ recap, invite, onReplay }: { recap: Recap; invite: boo
           )}
         </div>
         <Account recap={recap} invite={invite} />
-        <small className="legal">An independent project, not affiliated with GitHub or Git</small>
+        <small className="legal">{Object.keys(recap.rankings).length > 0 && `Ranked against active developers${recap.includes_private ? ' by public work' : ''}. `}An independent project, not affiliated with GitHub or Git</small>
       </div>
     </section>
   );
