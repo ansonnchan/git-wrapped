@@ -203,6 +203,16 @@ function Comparison({ text, note }: { text: string; note: string }) {
   );
 }
 
+function Personality({ title, line }: { title: string; line: string }) {
+  return (
+    <>
+      <Title>Your coding personality</Title>
+      <Word>{title}</Word>
+      <p>{line}</p>
+    </>
+  );
+}
+
 /** The cards of a recap. A card with nothing to show is left out. */
 export function slidesFor(recap: Recap, replay: number): Slide[] {
   const { totals, comparisons, languages } = recap;
@@ -228,6 +238,10 @@ export function slidesFor(recap: Recap, replay: number): Slide[] {
       name: 'comparison', seconds: 5, pose: 'puzzled', place: 'right',
       body: <Comparison {...comparisons[replay % comparisons.length]} />,
     });
+  }
+  const personality = words.personalityWords(recap);
+  if (personality) {
+    slides.push({ name: 'personality', seconds: 5, pose: 'deadpan', place: 'left', body: <Personality {...personality} /> });
   }
   return slides;
 }

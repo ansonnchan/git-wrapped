@@ -27,6 +27,7 @@ export function Summary({ recap, onReplay }: { recap: Recap; onReplay: () => voi
   useEffect(() => title.current?.focus(), []);
 
   const other = otherYear(words.yearOf(recap), user.years, new Date());
+  const personality = words.personalityWords(recap);
   const tied = busiest && busiest.dates.length > 1 ? busiest.dates.length : 0;
   const repoName = repo?.name.split('/')[1] ?? '';
   const rest = 100 - languages.reduce((sum, { percent }) => sum + percent, 0);
@@ -41,6 +42,7 @@ export function Summary({ recap, onReplay }: { recap: Recap; onReplay: () => voi
           <div>
             <h1 ref={title} tabIndex={-1}>@{user.login}, {words.yearLabel(recap)}</h1>
             <small>
+              {personality && <>{personality.title} · </>}
               Updated {words.ago(recap.updated_at, new Date())}
               {other && <> · <Link href={`/u/${user.login}/${other}`} prefetch={false}>See {other}</Link></>}
             </small>
