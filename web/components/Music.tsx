@@ -55,11 +55,22 @@ export function Music() {
   // a press anywhere else closes the panel. a click would also fire after dragging a slider out of it
   useEffect(() => {
     if (!open) return;
-    const close = (event: PointerEvent) => {
-      if (!box.current!.contains(event.target as Node)) setOpen(false);
+    let outside = false;
+    const press = (event: PointerEvent) => {
+      outside = !box.current!.contains(event.target as Node);
     };
-    addEventListener('pointerdown', close);
-    return () => removeEventListener('pointerdown', close);
+    // the summary slides over when the panel closes, so let the click land on its button first
+    const release = () => {
+      if (outside) setTimeout(() => setOpen(false));
+    };
+    addEventListener('pointerdown', press);
+    addEventListener('pointerup', release);
+    addEventListener('pointercancel', release);
+    return () => {
+      removeEventListener('pointerdown', press);
+      removeEventListener('pointerup', release);
+      removeEventListener('pointercancel', release);
+    };
   }, [open]);
 
   function togglePlay() {
