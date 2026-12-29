@@ -1,6 +1,6 @@
 # Architecture
 
-How Git Wrapped works. See [design](design.md) for the product rules.
+How Git Wrapped works. See [design](design.md) for the product rules and [deploy](deploy.md) for putting it online.
 
 ## Overview
 
@@ -11,7 +11,7 @@ Browser
 Next.js on Vercel ---- demo mode ----> saved example recaps (JSON)
    |
    v
-FastAPI on AWS Lambda ----> DynamoDB (cache, limits)
+FastAPI on Vercel --------> DynamoDB on AWS (cache, limits)
    |-- on cache miss -----> GitHub GraphQL
 
 Benchmark (run once)
@@ -24,14 +24,19 @@ find people (own computer) --> SQS --> crawler Lambda --> GitHub GraphQL
 
 | Part | Choice | Why |
 | --- | --- | --- |
-| Website | Next.js, TypeScript, Vercel | Stays online after the AWS account closes |
-| API and workers | Python, FastAPI, AWS Lambda | One language for the API, crawler and analytics |
-| Database | DynamoDB | Mostly key lookups; has atomic updates and automatic expiry |
+| Website | Next.js, TypeScript, Vercel | Free, and pauses instead of charging when it gets too much traffic |
+| API | Python, FastAPI, Vercel | Same, as a second Vercel project from the `api` folder |
+| Benchmark crawler | Python, AWS Lambda | Runs once, then is deleted. Shares code with the API |
+| Database | DynamoDB | Mostly key lookups; has atomic updates and automatic expiry. A fixed 25 reads and 25 writes a second stays in the always free allowance |
 | Crawl jobs | SQS | Hours of work do not fit in one 15 minute Lambda run; has retries and a dead-letter queue |
 | Raw benchmark data | S3, then SQLite on one computer | Small, and only needed until the percentiles are worked out |
 | Infrastructure | Terraform and GitHub Actions | Repeatable setup and deploys |
 
-The API is reached through a Lambda Function URL, which avoids running API Gateway. Terraform creates the function, table, logs and a budget alert; GitHub Actions runs the tests, and deploys are manual for now.
+Terraform creates the table, the API's access to it and a budget alert. GitHub Actions runs the tests, and Vercel deploys.
+
+**Costs are capped by design**, so a forgotten site cannot run up a bill. Too much traffic gets errors: Vercel's free plan pauses, and DynamoDB refuses requests over its fixed rate. A saved recap is about 20 KB, so that allows roughly one new recap a second for long stretches, and more in short bursts.
+
+**No permanent AWS key.** Vercel gives each request a short-lived token ([OIDC](https://vercel.com/docs/oidc)), which the API swaps for temporary access to the one table. AWS only accepts it from the live version of the `git-wrapped-api` project. The API reads the token only after checking the shared secret.
 
 The browser only talks to Next.js, which forwards requests to the API. This keeps sign-in cookies on one domain. Next.js reads the API's address and secret from `API_URL` and `API_SECRET`, and takes the visitor's address from `X-Forwarded-For`, which [Vercel overwrites](https://vercel.com/docs/headers/request-headers) so it can't be faked.
 

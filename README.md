@@ -35,7 +35,8 @@ I couldn't find an official one from GitHub, so I'm making my own.
 
 - **Website:** Next.js, TypeScript and plain CSS
 - **API:** Python and FastAPI, using GitHub's GraphQL API, with DynamoDB for caching
-- **Planned:** AWS Lambda and Vercel for hosting, set up with Terraform
+- **Benchmark:** a one-off crawl on AWS Lambda, SQS and S3
+- **Hosting (planned):** Vercel for the website and API, DynamoDB on AWS, set up with Terraform
 
 ## How to use
 
@@ -66,6 +67,7 @@ The language logos are from [Devicon](https://devicon.dev) (MIT licence).
 
 - [Design](docs/design.md): what it does and the product rules
 - [Architecture](docs/architecture.md): how it works, caching and privacy
+- [Deploy](docs/deploy.md): putting it online
 
 ---
 
