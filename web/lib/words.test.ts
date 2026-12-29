@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Recap, Totals } from './api.ts';
-import { ago, changeBadge, changeFrom, changeLine, clock, createdLine, lastYearJoke, lastYearLine, madeOfLine, streakLine, weekdayLine } from './words.ts';
+import type { Personality, Recap, Totals } from './api.ts';
+import { ago, changeBadge, changeFrom, changeLine, clock, createdLine, lastYearJoke, lastYearLine, madeOfLine, personalityWords, streakLine, weekdayLine } from './words.ts';
 
 const none: Totals = {
   contributions: 0, commits: 0, pull_requests: 0, issues: 0, reviews: 0, private: 0, repos_with_commits: 0, repos_created: 0,
@@ -11,7 +11,7 @@ const recap = ({ totals, previous_totals, ...rest }: Changes): Recap => ({
   user: { login: 'octocat', avatar: '', years: [2026] },
   start: '2026-01-01', end: '2026-12-27', finished: false,
   empty_repos_created: 0, longest_streak: 0, busiest_days: null, active_days: 0, top_weekday: null, top_month: null,
-  month_averages: {}, top_repo: null, languages: [], comparisons: [], days: [], updated_at: '',
+  month_averages: {}, top_repo: null, languages: [], comparisons: [], days: [], personality: null, updated_at: '',
   ...rest,
   totals: { ...none, ...totals },
   previous_totals: { ...none, ...previous_totals },
@@ -60,6 +60,22 @@ test('the last line accounts for what the four tiles leave out', () => {
   assert.equal(line({ contributions: 10, commits: 6, private: 2, repos_created: 2 }), 'The other 4 were a bit of everything else.');
   assert.equal(line({ contributions: 9, commits: 9 }), 'Mostly commits.');
   assert.equal(line({ contributions: 9, commits: 4, pull_requests: 5 }), null);
+});
+
+test('the private joke is not told twice', () => {
+  const totals = { contributions: 10, commits: 4, private: 6 };
+  assert.equal(madeOfLine(recap({ totals, personality: { name: 'enigma', value: 60 } })), 'The other 6 were private.');
+});
+
+test('personality lines use the number that earned them', () => {
+  const line = (name: Personality, value: number, rest: Changes = {}) =>
+    personalityWords(recap({ personality: { name, value }, ...rest }))?.line;
+  assert.equal(personalityWords(recap({})), null);
+  assert.match(line('ghost', 1) ?? '', /^1 contribution that/);
+  assert.match(line('serial-starter', 15) ?? '', /^You started 15 repositories. Number 16 /);
+  assert.match(line('one-hit-wonder', 31, { busiest_days: { count: 40, dates: ['2026-03-04'] } }) ?? '', /^31% .* on March 4\. /);
+  assert.match(line('backseat-driver', 80) ?? '', /^You left 80 reviews and opened no pull requests\. /);
+  assert.match(line('backseat-driver', 80, { totals: { pull_requests: 1 } }) ?? '', /opened 1 pull request\. /);
 });
 
 test('repos created and still empty', () => {

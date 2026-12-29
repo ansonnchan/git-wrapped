@@ -11,6 +11,10 @@ export type Totals = {
 
 export type Average = { name: string; average: number };
 
+export type Personality =
+  | 'backseat-driver' | 'enigma' | 'ghost' | 'good-samaritan' | 'hibernator' | 'one-hit-wonder'
+  | 'one-repo-monogamist' | 'repo-butterfly' | 'serial-starter' | 'streak-goblin' | 'weekend-warrior' | 'wildcard';
+
 export type Recap = {
   user: { login: string; avatar: string; years: number[] };
   start: string;
@@ -29,6 +33,7 @@ export type Recap = {
   languages: { name: string; color: string | null; percent: number }[];
   comparisons: { text: string; note: string }[];
   days: { date: string; count: number }[];
+  personality: { name: Personality; value: number } | null; // the value is the number that earned it
   updated_at: string;
 };
 

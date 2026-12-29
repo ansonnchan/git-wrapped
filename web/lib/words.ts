@@ -1,4 +1,4 @@
-import type { Recap } from './api';
+import type { Personality, Recap } from './api';
 
 export const number = (n: number) => n.toLocaleString('en-US');
 export const count = (n: number, thing: string, things = `${thing}s`) => `${number(n)} ${n === 1 ? thing : things}`;
@@ -37,12 +37,15 @@ export function lastYearJoke(recap: Recap) {
 }
 
 /** Explains the contributions that are not in the four tiles, so the card adds up to the total. */
-export function madeOfLine({ totals }: Recap) {
+export function madeOfLine({ totals, personality }: Recap) {
   const rest = totals.contributions - totals.commits - totals.pull_requests - totals.issues - totals.reviews;
   if (rest <= 0) return totals.commits > totals.contributions / 2 ? 'Mostly commits.' : null;
   const mostly = (part: number) => (part >= rest ? '' : 'mostly ');
   const others = `The other ${rest === 1 ? 'one was' : `${number(rest)} were`}`;
-  if (totals.private > rest / 2) return `${others} ${mostly(totals.private)}private. We didn’t ask.`;
+  if (totals.private > rest / 2) {
+    // the enigma's own card makes the same joke
+    return `${others} ${mostly(totals.private)}private.${personality?.name === 'enigma' ? '' : ' We didn’t ask.'}`;
+  }
   if (totals.repos_created > rest / 2) return `${others} ${mostly(totals.repos_created)}${rest === 1 ? 'a new repository' : 'new repositories'}.`;
   return `${others} a bit of everything else.`;
 }
@@ -71,6 +74,42 @@ export function createdLine(recap: Recap) {
   if (!empty) return atLeast ? started : `${started} ${created === 1 ? 'It isn’t empty.' : 'None are still empty.'}`;
   if (created === 1) return `${started} It’s still empty.`;
   return `${started} ${atLeast}${number(empty)} ${empty === 1 ? 'is' : 'are'} still empty.`;
+}
+
+const TITLES: Record<Personality, string> = {
+  'backseat-driver': 'Backseat Driver',
+  enigma: 'The Enigma',
+  ghost: 'Ghost',
+  'good-samaritan': 'Good Samaritan',
+  hibernator: 'Hibernator',
+  'one-hit-wonder': 'One-Hit Wonder',
+  'one-repo-monogamist': 'One-Repo Monogamist',
+  'repo-butterfly': 'The Repo Butterfly',
+  'serial-starter': 'Serial Starter',
+  'streak-goblin': 'Streak Goblin',
+  'weekend-warrior': 'Weekend Warrior',
+  wildcard: 'Wildcard',
+};
+
+/** The api picks the personality, so each line only repeats the number it was picked for. */
+export function personalityWords({ personality, totals, busiest_days: busiest }: Recap) {
+  if (!personality) return null;
+  const { name, value } = personality;
+  const lines: Record<Personality, string> = {
+    'backseat-driver': `You left ${number(value)} reviews and opened ${totals.pull_requests ? count(totals.pull_requests, 'pull request') : 'no pull requests'}. Hands off the wheel, eyes on everything.`,
+    enigma: `${value}% of your contributions were private. We won’t ask questions.`,
+    ghost: `${count(value, 'contribution')} that we could see. The cabin creaked louder.`,
+    'good-samaritan': `You opened ${number(value)} pull requests outside your own account. Your halo is in the mail.`,
+    hibernator: `You went quiet for ${value} days, then came back. Bears do the same and nobody questions it.`,
+    'one-hit-wonder': `${value}% of your year happened on ${busiest ? dayName(busiest.dates[0], 'long') : 'one day'}. We’d love to know what was in that coffee.`,
+    'one-repo-monogamist': `${value}% of your public commits went to one repository. When’s the wedding?`,
+    'repo-butterfly': `${number(value)} repositories got commits from you. You really do get around.`,
+    'serial-starter': `You started ${number(value)} repositories. Number ${number(value + 1)} probably already has a name.`,
+    'streak-goblin': `${value} days straight, weekends included. The streak must go on, apparently.`,
+    'weekend-warrior': `${value}% of your contributions landed on weekends. We hope you at least enjoyed your weekdays.`,
+    wildcard: 'We tried every label we have. None of them stuck.',
+  };
+  return { title: TITLES[name], line: lines[name] };
 }
 
 export const perDayShort = (average: number) => (average ? `${average} a day` : '<0.1 a day');
