@@ -47,7 +47,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 - Commits count on the default branch or `gh-pages`, not in forks, with a linked email.
 - Without sign-in, private work shows only as counts, and only if the user publishes it. Zero does not prove there is none.
 - With `read:user` sign-in, private work is included in the normal totals and calendar, even if the user hides it on their profile. The separate private count becomes 0, so work out the private share by comparing with the signed-out result. That can be up to an hour old, so very recent public work may briefly count as private. New private repos are counted, but arrive as `null`.
-- Joining GitHub adds 1 to the calendar on that day. Subtract it before working out streaks, Ghost or who is active.
+- Joining GitHub adds 1 to the calendar on that day. We count it, like the profile page does, but a year with nothing else is still empty. Leave it out when deciding who is active for the benchmark.
 - Commits by repository cover at most 100 repos, so breakdowns for very busy accounts can be incomplete.
 - Commit timezones vary, so weekend labels are approximate.
 - Totals can be slightly below GitHub's profile page: 0 to 1.4% on six accounts checked, never above. The API counts each reviewed pull request once, even if it was reviewed on several days, and appears to skip comments on the user's own pull requests. The page counts both. Asking month by month gives the same totals.

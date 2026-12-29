@@ -106,10 +106,12 @@ def test_busiest_days_include_ties() -> None:
     assert busiest_days({}) is None
 
 
-def test_join_day_does_not_count() -> None:
-    days = make_days(date(2026, 1, 1), 1, 2, 0)
-    assert list(daily_counts(make_collection(days, "2026-01-02T18:00:00Z")).values()) == [1, 1, 0]
-    assert list(daily_counts(make_collection(days, "2026-01-03T18:00:00Z")).values()) == [1, 2, 0]
+def test_joining_counts_unless_it_is_all_there_is() -> None:
+    joined = "2026-01-02T18:00:00Z"
+    assert list(daily_counts(make_collection(make_days(date(2026, 1, 1), 1, 2, 0), joined)).values()) == [1, 2, 0]
+    assert list(daily_counts(make_collection(make_days(date(2026, 1, 1), 0, 1, 0), joined)).values()) == [0, 0, 0]
+    # one contribution in a later year is real
+    assert list(daily_counts(make_collection(make_days(date(2026, 1, 1), 0, 1, 0))).values()) == [0, 1, 0]
 
 
 def test_averages_count_quiet_days() -> None:

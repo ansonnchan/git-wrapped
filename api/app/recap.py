@@ -52,11 +52,9 @@ def daily_counts(collection: dict[str, Any]) -> dict[date, int]:
         for week in collection["contributionCalendar"]["weeks"]
         for day in week["contributionDays"]
     }
-    # joining GitHub for the first time is counted as a contribution
-    if joined := collection["joinedGitHubContribution"]:
-        joined_day = date.fromisoformat(joined["occurredAt"][:10])
-        if days.get(joined_day):
-            days[joined_day] -= 1
+    # github counts joining as a contribution, but a year with nothing else is still empty
+    if collection["joinedGitHubContribution"] and sum(days.values()) == 1:
+        return dict.fromkeys(days, 0)
     return days
 
 
