@@ -1016,8 +1016,8 @@ img {
   display: flex;
   margin-right: -12px;
 }
-/* the summary has its own home button */
-.winter:has(.sum) .bar > [href='/'] {
+/* the story and the summary have their own home button */
+.winter:has(.story, .sum) .bar > [href='/'] {
   display: none;
 }
 .head img {
