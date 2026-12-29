@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { seal, unseal, type Session } from './session.ts';
+import { readSession, seal, unseal, type Session } from './session.ts';
 
 process.env.SESSION_SECRET = 'a'.repeat(64);
 const session: Session = { token: 'gho_secret', login: 'octocat' };
@@ -20,6 +20,11 @@ test('changed, expired and made-up cookies do not work', () => {
   }
   assert.equal(unseal(seal(session, -1)), null);
   for (const bad of [undefined, '', 'nonsense', cookie.slice(0, 30)]) assert.equal(unseal(bad), null);
+});
+
+test('the cookie from starting a sign-in does not count as signed in', () => {
+  assert.deepEqual(readSession(seal(session, 60)), session);
+  assert.equal(readSession(seal({ state: 'a', verifier: 'b' }, 60)), null);
 });
 
 test('a cookie from another secret, or no secret, does not work', () => {

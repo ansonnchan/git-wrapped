@@ -35,6 +35,12 @@ export function unseal<T>(cookie: string | undefined): T | null {
   }
 }
 
+/** Who is signed in. The other cookie is sealed the same way, so check it is the right one. */
+export function readSession(cookie: string | undefined): Session | null {
+  const session = unseal<Partial<Session>>(cookie);
+  return session?.token && session.login ? { token: session.token, login: session.login } : null;
+}
+
 export const cookieOptions = (seconds: number) => ({
   httpOnly: true, // page code cannot read it
   sameSite: 'lax' as const, // other sites cannot send it with their forms
