@@ -1,4 +1,5 @@
 import json
+import threading
 import time
 from collections.abc import Callable
 from datetime import date
@@ -23,11 +24,13 @@ class FakeGitHub:
     def __init__(self) -> None:
         self.sent: list[dict[str, Any]] = []
         self.tokens: list[str] = []
+        self.current = threading.local()  # two requests can run at once
         self.reply: Callable[[dict[str, Any]], httpx.Response] = lambda sent: httpx.Response(500)
 
     def post(self, url: str, json: dict[str, Any], **kwargs: Any) -> httpx.Response:
         self.sent.append(json)
-        self.tokens.append(kwargs["headers"]["Authorization"].removeprefix("Bearer "))
+        self.current.token = kwargs["headers"]["Authorization"].removeprefix("Bearer ")
+        self.tokens.append(self.current.token)
         response = self.reply(json)
         response.request = httpx.Request("POST", url)
         return response
@@ -325,7 +328,7 @@ def private_reply(fake: FakeGitHub, own: bool = True) -> Callable[[dict[str, Any
     """30 public contributions, or 100 with the visitor's own token."""
 
     def reply(sent: dict[str, Any]) -> httpx.Response:
-        if fake.tokens[-1] == "fake":
+        if fake.current.token == "fake":
             if "contributionYears" in sent["query"]:
                 return recap_reply(sent)
             days = make_collection(make_days(date(2026, 1, 1), 10, 0, 10, 0, 10))
@@ -342,7 +345,7 @@ def test_signing_in_adds_private_work_without_saving_it(fake_github: FakeGitHub)
     assert mine["includes_private"] is True
     assert (mine["totals"]["contributions"], mine["totals"]["private"]) == (100, 70)
     assert mine["personality"] == {"name": "enigma", "value": 70}
-    assert fake_github.tokens == ["fake", "fake", "visitor"]
+    assert sorted(fake_github.tokens) == ["fake", "fake", "visitor"]
 
     # everyone else still gets the public one, and nothing about the visit is in the database
     others = client.get("/users/someone/recap?year=2026").json()
@@ -367,7 +370,7 @@ def test_someone_elses_recap_stays_public(fake_github: FakeGitHub) -> None:
 def test_a_visitors_bad_token_only_affects_them(fake_github: FakeGitHub, status: int, expected: int) -> None:
     public = private_reply(fake_github)
     fake_github.reply = lambda sent: (
-        public(sent) if fake_github.tokens[-1] == "fake" else httpx.Response(status, json={"message": "no"})
+        public(sent) if fake_github.current.token == "fake" else httpx.Response(status, json={"message": "no"})
     )
     assert client.get("/users/someone/recap?year=2026", headers=SIGNED_IN).status_code == expected
     # a pause would stop this new recap
@@ -379,10 +382,24 @@ def test_a_visitors_low_quota_does_not_pause_everyone(fake_github: FakeGitHub) -
 
     def reply(sent: dict[str, Any]) -> httpx.Response:
         response = public(sent)
-        if fake_github.tokens[-1] == "visitor":
+        if fake_github.current.token == "visitor":
             response.headers.update({"x-ratelimit-remaining": "1", "x-ratelimit-reset": str(int(time.time()) + 600)})
         return response
 
     fake_github.reply = reply
     assert client.get("/users/someone/recap?year=2026", headers=SIGNED_IN).json()["includes_private"] is True
     assert client.get("/users/other/recap?year=2026").status_code == 200
+
+
+def test_public_and_private_are_fetched_at_the_same_time(fake_github: FakeGitHub) -> None:
+    both = threading.Barrier(2, timeout=5)  # fails unless two requests are waiting together
+    answer = private_reply(fake_github)
+
+    def reply(sent: dict[str, Any]) -> httpx.Response:
+        if "contributionYears" not in sent["query"]:
+            both.wait()
+        return answer(sent)
+
+    fake_github.reply = reply
+    body = client.get("/users/someone/recap?year=2026", headers=SIGNED_IN).json()
+    assert (body["includes_private"], body["totals"]["private"]) == (True, 70)

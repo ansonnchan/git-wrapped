@@ -3,6 +3,8 @@ import json
 import os
 import time
 from collections.abc import Awaitable, Callable
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from datetime import UTC, date, datetime
 from typing import Annotated, Any
 
@@ -131,20 +133,24 @@ def recap(
         return result
 
     key = f"recap#{user['id']}#{period.name}"
-    public = cache.get_or_fetch(key, cache.lifetime(period, today), fetch)
-    if x_github_token and (private := private_recap(user["id"], period, public, x_github_token)):
-        return {"user": user, "includes_private": True, **private}
-    return {"user": user, "includes_private": False, **public}
 
+    def get_public() -> dict[str, Any]:
+        return cache.get_or_fetch(key, cache.lifetime(period, today), fetch)
 
-def private_recap(user_id: str, period: Period, public: dict[str, Any], token: str) -> dict[str, Any] | None:
-    """The recap with private work, or None if the token is someone else's. Never save this."""
+    if not x_github_token:
+        return {"user": user, "includes_private": False, **get_public()}
+
+    # ask for both at once, since each can take seconds. never save the private one
     limits.spend_token()
-    data = github.fetch_recap(user_id, period, token)
-    if not data["isViewer"]:
-        return None
-    result = build_recap(user_id, data["current"], data["previous"], period, public["totals"])
-    return {**result, "updated_at": now(), "nearest_active_year": public["nearest_active_year"]}
+    with ThreadPoolExecutor(1) as pool:
+        waiting = pool.submit(copy_context().run, github.fetch_recap, user["id"], period, x_github_token)
+        public = get_public()
+        data = waiting.result()
+    if not data["isViewer"]:  # the token is someone else's
+        return {"user": user, "includes_private": False, **public}
+    private = build_recap(user["id"], data["current"], data["previous"], period, public["totals"])
+    private |= {"updated_at": now(), "nearest_active_year": public["nearest_active_year"]}
+    return {"user": user, "includes_private": True, **private}
 
 
 # separate from the recap because it is slower
