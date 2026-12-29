@@ -11,15 +11,15 @@ Browser
 Next.js on Vercel ---- demo mode ----> saved example recaps (JSON)
    |
    v
-FastAPI on AWS Lambda ----> DynamoDB (cache, limits, percentiles)
+FastAPI on AWS Lambda ----> DynamoDB (cache, limits)
    |-- on cache miss -----> GitHub GraphQL
 
-Phase 2: benchmark
+Benchmark (run once)
 
-EventBridge --> SQS --> crawler Lambda --> GitHub GraphQL
-                 |            |
-                 v            v
-        dead-letter queue     S3 (Parquet) --> DuckDB job --> percentiles in DynamoDB
+find people (own computer) --> SQS --> crawler Lambda --> GitHub GraphQL
+                                |            |
+                                v            v
+                       dead-letter queue     S3 --> own computer --> percentiles file in the repo
 ```
 
 | Part | Choice | Why |
@@ -27,9 +27,8 @@ EventBridge --> SQS --> crawler Lambda --> GitHub GraphQL
 | Website | Next.js, TypeScript, Vercel | Stays online after the AWS account closes |
 | API and workers | Python, FastAPI, AWS Lambda | One language for the API, crawler and analytics |
 | Database | DynamoDB | Mostly key lookups; has atomic updates and automatic expiry |
-| Crawl jobs | SQS and EventBridge | Retries, dead-letter queue and scheduling |
-| Raw benchmark data | S3 as Parquet | Too large and analytical for DynamoDB |
-| Analysis | DuckDB | Reads Parquet directly, with no cluster to run |
+| Crawl jobs | SQS | Hours of work do not fit in one 15 minute Lambda run; has retries and a dead-letter queue |
+| Raw benchmark data | S3, then SQLite on one computer | Small, and only needed until the percentiles are worked out |
 | Infrastructure | Terraform and GitHub Actions | Repeatable setup and deploys |
 
 The API is reached through a Lambda Function URL, which avoids running API Gateway. Terraform creates the function, table, logs and a budget alert; GitHub Actions runs the tests, and deploys are manual for now.
@@ -66,7 +65,6 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 | Quota pause | One global key | Expiry |
 | Visitor limits | Hashed IP address | When their allowance is full again |
 | Visitor | Random anonymous ID | First seen date, used to count people |
-| Percentiles | Metric, period, start date | Percentile breakpoints and sample size |
 
 - **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. A period keeps the 1 hour expiry until 2 days after it ends, so late contributions are not missed for a month. An expired recap is fetched from GitHub again. DynamoDB deletes old items late, so check the expiry time on every read. Username lookups last 1 day, so a renamed account or a new year shows up quickly.
 - **Personality:** worked out when a recap is fetched and saved with it. After changing a cutoff, raise `VERSION` in `api/app/cache.py`, or saved recaps keep the old result.
@@ -77,6 +75,21 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 - **Quota pause:** stop new fetches for everyone when GitHub refuses a request or fewer than 100 points are left. Wait as long as GitHub says, or at least a minute. Cached recaps keep working.
 - **Visitor limits:** each visitor gets 30 new fetches, refilled at one a minute. A first look at someone takes up to 3. Cached recaps are free. Visitors are told apart by IP address, so people on one shared network share an allowance.
 - **Logs:** one line per request with the route, status, time, cache result and GitHub calls, but no usernames or addresses.
+
+## Benchmark
+
+A one-off crawl of 2026, frozen as a file in the repo, so rankings do not depend on AWS.
+
+1. `benchmark/find.py` checks random account numbers until 50,000 people have a contribution in 2026, not counting joining GitHub. Popular repos would favour unusually active people.
+2. `benchmark/pipeline.py send` puts them in the queue, 20 people per message. All messages share one group in a FIFO queue, so only one runs at a time and GitHub's limits are respected.
+3. The crawler Lambda (`benchmark/collect.py`) saves each batch to S3: daily counts, commits, pull requests, issues, reviews and private count. Everyone's numbers end on the same day.
+4. `benchmark/pipeline.py download` copies the results back. `pipeline.py here` does the collecting without AWS.
+
+- **Pacing:** rest as long as each request took, wait when GitHub refuses, and leave half of the hourly points for visitors.
+- **Failures:** a batch that is too heavy is split in half. Someone who still fails is recorded, since quietly losing very busy people would skew the rankings. SQS tries a batch twice, then sets it aside.
+- **Cost:** at most two tries of 5 minutes for 2,500 batches, which stays inside Lambda's free allowance. A budget also cuts off the crawler's permissions at $1, but cost numbers can be many hours late.
+- **Privacy:** only account numbers and counts are kept, never usernames. The raw data stays out of the repo.
+- `infra/crawl` is separate from the live site's Terraform, so it can be destroyed after the crawl.
 
 ## Sign-in
 
