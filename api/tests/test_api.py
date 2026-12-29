@@ -9,9 +9,10 @@ import boto3
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from moto.sts.models import STSBackend
 
-from app import cache, limits, rankings
-from app.main import app, get_today, handler
+from app import cache, db, limits, rankings
+from app.main import app, get_today
 from local import TABLE
 from tests.test_recap import make_collection, make_days
 
@@ -305,20 +306,30 @@ def test_log_line_has_no_username(fake_github: FakeGitHub, capsys: pytest.Captur
     assert (second["cache_hit"], "github_calls" in second) == (2, False)
 
 
-def test_lambda_function_url(fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_on_vercel_the_database_needs_its_token(fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
+    role = "arn:aws:iam::123456789012:role/git-wrapped-api"
+    monkeypatch.setenv("AWS_ROLE_ARN", role)
     monkeypatch.setenv("API_SECRET", "right")
     fake_github.reply = recap_reply
-    event = {
-        "version": "2.0",
-        "rawPath": "/users/someone/recap",
-        "rawQueryString": "year=2026&month=12",
-        "headers": {"x-api-secret": "right", "host": "example.lambda-url.us-east-1.on.aws"},
-        "requestContext": {"http": {"method": "GET", "path": "/users/someone/recap", "sourceIp": "203.0.113.7"}},
-        "isBase64Encoded": False,
-    }
-    response = handler(event, None)
-    assert response["statusCode"] == 200
-    assert json.loads(response["body"])["start"] == "2026-12-01"
+    db.table.cache_clear()
+    swapped: list[tuple[str, str]] = []
+    swap = STSBackend.assume_role_with_web_identity
+
+    def spy(self: STSBackend, **kwargs: Any) -> Any:
+        swapped.append((kwargs["role_arn"], db.vercel_token))
+        return swap(self, **kwargs)
+
+    monkeypatch.setattr(STSBackend, "assume_role_with_web_identity", spy)
+    url = "/users/someone/recap?year=2026"
+    # a stranger's token is never looked at
+    assert client.get(url, headers={"X-Vercel-OIDC-Token": "stranger"}).status_code == 403
+    assert client.get(url, headers={"X-API-Secret": "right"}).status_code == 503
+    assert fake_github.sent == [] and swapped == []
+
+    headers = {"X-API-Secret": "right", "X-Vercel-OIDC-Token": "from-vercel"}
+    assert client.get(url, headers=headers).status_code == 200
+    assert client.get(url, headers=headers).status_code == 200
+    assert swapped == [(role, "from-vercel")]  # the access is reused until it runs out
 
 
 SIGNED_IN = {"X-GitHub-Token": "visitor"}

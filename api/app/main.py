@@ -11,14 +11,12 @@ from typing import Annotated, Any
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import Depends, FastAPI, Header, HTTPException, Path, Request, Response
 from fastapi.responses import JSONResponse
-from mangum import Mangum
 
-from app import cache, github, limits, log
+from app import cache, db, github, limits, log
 from app.activity import build_activity
 from app.recap import Period, build_recap, get_period
 
 app = FastAPI(title="Git Wrapped")
-handler = Mangum(app, lifespan="off")  # what lambda calls
 
 Username = Annotated[str, Path(pattern=r"^[A-Za-z0-9-]{1,39}$")]
 
@@ -30,6 +28,7 @@ async def handle_request(request: Request, call_next: Callable[[Request], Awaita
     if secret and not hmac.compare_digest(request.headers.get("x-api-secret", "").encode(), secret.encode()):
         return JSONResponse({"detail": "forbidden"}, 403)
 
+    db.vercel_token = request.headers.get("x-vercel-oidc-token", "")
     address = request.headers.get("x-visitor-ip") or (request.client.host if request.client else "")
     limits.visitor.set(limits.visitor_key(address))
     counts: dict[str, int] = {}
