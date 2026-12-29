@@ -27,12 +27,12 @@ def is_refused(status: int, errors: list[dict[str, Any]]) -> bool:
     )
 
 
-def seconds_to_pause(refused: bool, headers: Mapping[str, str]) -> int:
+def seconds_to_pause(refused: bool, headers: Mapping[str, str], reserve: int = RESERVE) -> int:
     """How long everyone should stop calling GitHub, or 0 to carry on."""
     seconds = 0
     if refused:
         # github asks for at least a minute when it does not say how long
         seconds = int(headers.get("retry-after", 60))
-    if int(headers.get("x-ratelimit-remaining", RESERVE)) < RESERVE:
+    if int(headers.get("x-ratelimit-remaining", reserve)) < reserve:
         seconds = max(seconds, int(headers["x-ratelimit-reset"]) - int(time.time()))
     return seconds
