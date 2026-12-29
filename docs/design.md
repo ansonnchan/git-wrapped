@@ -26,7 +26,7 @@ The website does not show merged pull requests or starred repos, so it does not 
 - **Top bar:** music, Home, About and the GitHub repository, on every page. Home is left out where the page has its own: the home page, the story and the summary.
 - **Music:** one song on repeat, from a small player behind the record at the top left. It opens by itself on wide screens. Browsers may block the sound until the first click, so it tries again then. A click anywhere else closes the player, and the song goes on.
 - **One look:** the scene is always at dusk, so there is no light or dark mode.
-- **Personality card:** the last card of the story, with a deadpan mascot. The summary shows the name under the username.
+- **Personality card:** the last card of the story. Its picture is inside the card, above the title, instead of the mascot beside it. Personalities without a picture yet use the deadpan mascot. The summary shows the name under the username.
 
 ## Periods
 

@@ -3,12 +3,10 @@
 import { useEffect, useEffectEvent, useState, type CSSProperties, type MouseEvent } from 'react';
 import type { Recap } from '../lib/api';
 import { HomeLink } from './HomeLink';
-import { slidesFor } from './slides';
+import { picture, slidesFor } from './slides';
 
 // a clicked button would otherwise stay selected, and the next key press would outline or press it
 const keepFocus = (event: MouseEvent) => event.preventDefault();
-
-const picture = (pose: string) => `/mascot/mascot-${pose}.webp`;
 
 /** The recap as a phone-shaped card over the clearing, one slide after another. */
 export function Story({ recap, replay, onEnd }: { recap: Recap; replay: number; onEnd: () => void }) {
@@ -53,7 +51,7 @@ export function Story({ recap, replay, onEnd }: { recap: Recap; replay: number; 
         </button>
       </div>
       <div className="deck" key={at}>
-        <div className={`pal by-${place}`}><img src={picture(pose)} alt="" /></div>
+        {place !== 'inside' && <div className={`pal by-${place}`}><img src={picture(pose)} alt="" /></div>}
         <div className="card">
           <div className="bars" aria-hidden="true">
             {slides.map(({ name }, i) => (

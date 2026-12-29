@@ -1,18 +1,20 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { Recap } from '../lib/api';
+import type { Personality as PersonalityName, Recap } from '../lib/api';
 import { logoFor } from '../lib/logos';
 import * as words from '../lib/words';
 import { CountUp } from './CountUp';
 import { Graph } from './Graph';
 import type { Mood } from './Mascot';
 
-type Pose = Mood | 'sitting' | 'peeking' | 'mug' | 'party' | 'arms' | 'gopher';
+type Pose = Mood | 'sitting' | 'peeking' | 'mug' | 'party' | 'arms' | 'gopher' | PersonalityName;
+
+export const picture = (pose: Pose) => `/mascot/mascot-${pose}.webp`;
 
 export type Slide = {
   name: string;
   seconds: number;
   pose: Pose;
-  place: 'left' | 'right' | 'peek' | 'lean'; // where the mascot is around the card
+  place: 'left' | 'right' | 'peek' | 'lean' | 'inside'; // where the mascot is around the card, or in it
   body: ReactNode;
 };
 
@@ -203,10 +205,16 @@ function Comparison({ text, note }: { text: string; note: string }) {
   );
 }
 
-function Personality({ title, line }: { title: string; line: string }) {
+// the rest use the deadpan picture until theirs is drawn
+const DRAWN: PersonalityName[] = [
+  'enigma', 'good-samaritan', 'repo-butterfly', 'streak-goblin', 'weekend-warrior', 'wildcard',
+];
+
+function Personality({ pose, title, line }: { pose: Pose; title: string; line: string }) {
   return (
     <>
       <Title>Your coding personality</Title>
+      <img className="portrait" src={picture(pose)} alt="" />
       <Word>{title}</Word>
       <p>{line}</p>
     </>
@@ -240,8 +248,13 @@ export function slidesFor(recap: Recap, replay: number): Slide[] {
     });
   }
   const personality = words.personalityWords(recap);
-  if (personality) {
-    slides.push({ name: 'personality', seconds: 5, pose: 'deadpan', place: 'left', body: <Personality {...personality} /> });
+  if (recap.personality && personality) {
+    const { name } = recap.personality;
+    const pose = DRAWN.includes(name) ? name : 'deadpan';
+    slides.push({
+      name: 'personality', seconds: 5, pose, place: 'inside',
+      body: <Personality pose={pose} {...personality} />,
+    });
   }
   return slides;
 }

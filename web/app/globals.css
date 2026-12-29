@@ -730,6 +730,12 @@ img {
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
+/* the personality card has its picture inside */
+.portrait {
+  height: clamp(96px, 34vh, 290px);
+  max-width: 100%;
+  object-fit: contain;
+}
 .slide .say {
   display: grid;
   align-items: center;
