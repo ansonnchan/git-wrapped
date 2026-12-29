@@ -7,7 +7,7 @@ import boto3
 import uvicorn
 from moto.server import ThreadedMotoServer
 
-TABLE = "github-wrapped"
+TABLE = "git-wrapped"
 LOCAL_ENV = {
     "TABLE_NAME": TABLE,
     "API_SECRET": "",

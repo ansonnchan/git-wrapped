@@ -1,5 +1,5 @@
 locals {
-  name = "github-wrapped"
+  name = "git-wrapped"
 }
 
 resource "aws_dynamodb_table" "main" {

@@ -467,7 +467,7 @@ wheels = [
 ]
 
 [[package]]
-name = "github-wrapped-api"
+name = "git-wrapped-api"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
