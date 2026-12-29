@@ -138,19 +138,27 @@ def recap(
         return cache.get_or_fetch(key, cache.lifetime(period, today), fetch)
 
     if not x_github_token:
-        return {"user": user, "includes_private": False, **get_public()}
+        return {"user": user, "includes_private": False, "private_failed": False, **get_public()}
+
+    def fetch_private() -> dict[str, Any]:
+        limits.spend_token()
+        return github.fetch_recap(user["id"], period, x_github_token)
 
     # ask for both at once, since each can take seconds. never save the private one
-    limits.spend_token()
     with ThreadPoolExecutor(1) as pool:
-        waiting = pool.submit(copy_context().run, github.fetch_recap, user["id"], period, x_github_token)
+        waiting = pool.submit(copy_context().run, fetch_private)
         public = get_public()
+    try:
         data = waiting.result()
+    except (github.GitHubError, github.UserNotFound, limits.TooManyRequests) as error:
+        # the public recap is still fine, so show that
+        print(f"private recap failed: {type(error).__name__}")
+        return {"user": user, "includes_private": False, "private_failed": True, **public}
     if not data["isViewer"]:  # the token is someone else's
-        return {"user": user, "includes_private": False, **public}
+        return {"user": user, "includes_private": False, "private_failed": False, **public}
     private = build_recap(user["id"], data["current"], data["previous"], period, public["totals"])
     private |= {"updated_at": now(), "nearest_active_year": public["nearest_active_year"]}
-    return {"user": user, "includes_private": True, **private}
+    return {"user": user, "includes_private": True, "private_failed": False, **private}
 
 
 # separate from the recap because it is slower

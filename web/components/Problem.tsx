@@ -28,7 +28,7 @@ export function EmptyYear({ recap, invite }: { recap: Recap; invite: boolean }) 
           <svg className="line-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11M12.6 12.6L17 17" /></svg>
         </Link>
       </div>
-      <Account included={recap.includes_private} invite={invite} />
+      <Account recap={recap} invite={invite} />
     </Hello>
   );
 }

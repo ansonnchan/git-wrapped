@@ -87,7 +87,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 5. `/auth/logout` deletes the cookie and cancels the token at GitHub.
 
 - If GitHub refuses a visitor's token, only that visitor is affected. It never pauses fetches for everyone.
-- If the token was cancelled at GitHub, the visitor sees their public recap.
+- If the private recap fails, the visitor sees their public one, with a note. If the token was cancelled at GitHub, they are asked to sign in again instead.
 - Without the three settings in `web/.env.example`, the sign-in link is hidden.
 - Use a separate OAuth app for the live site, so a leaked local secret cannot be used there.
 

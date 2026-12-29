@@ -101,7 +101,7 @@ export function Summary({ recap, invite, onReplay }: { recap: Recap; invite: boo
             </Card>
           )}
         </div>
-        <Account included={recap.includes_private} invite={invite} />
+        <Account recap={recap} invite={invite} />
         <small className="legal">An independent project, not affiliated with GitHub or Git</small>
       </div>
     </section>

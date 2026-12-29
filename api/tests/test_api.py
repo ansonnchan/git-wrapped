@@ -366,15 +366,40 @@ def test_someone_elses_recap_stays_public(fake_github: FakeGitHub) -> None:
     assert (body["includes_private"], body["totals"]["contributions"]) == (False, 30)
 
 
-@pytest.mark.parametrize(("status", "expected"), [(401, 401), (403, 502), (429, 502), (500, 502)])
-def test_a_visitors_bad_token_only_affects_them(fake_github: FakeGitHub, status: int, expected: int) -> None:
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(403, json={"message": "no"}),
+        httpx.Response(429, json={"message": "no"}),
+        httpx.Response(500),
+        httpx.Response(200, json={"data": {"user": None}}),
+        httpx.Response(200, json={"data": {"user": {}}, "errors": [{"type": "FORBIDDEN"}]}),
+    ],
+)
+def test_without_the_private_part_the_public_recap_still_shows(
+    fake_github: FakeGitHub, response: httpx.Response
+) -> None:
     public = private_reply(fake_github)
-    fake_github.reply = lambda sent: (
-        public(sent) if fake_github.current.token == "fake" else httpx.Response(status, json={"message": "no"})
-    )
-    assert client.get("/users/someone/recap?year=2026", headers=SIGNED_IN).status_code == expected
+    fake_github.reply = lambda sent: public(sent) if fake_github.current.token == "fake" else response
+    body = client.get("/users/someone/recap?year=2026", headers=SIGNED_IN).json()
+    assert (body["includes_private"], body["private_failed"], body["totals"]["contributions"]) == (False, True, 30)
     # a pause would stop this new recap
     assert client.get("/users/other/recap?year=2026").status_code == 200
+
+
+def test_a_cancelled_token_asks_them_to_sign_in_again(fake_github: FakeGitHub) -> None:
+    public = private_reply(fake_github)
+    fake_github.reply = lambda sent: public(sent) if fake_github.current.token == "fake" else httpx.Response(401)
+    assert client.get("/users/someone/recap?year=2026", headers=SIGNED_IN).status_code == 401
+    assert client.get("/users/other/recap?year=2026").status_code == 200
+
+
+def test_refreshing_too_often_shows_the_public_recap(fake_github: FakeGitHub) -> None:
+    fake_github.reply = private_reply(fake_github)
+    replies = [client.get("/users/someone/recap?year=2026", headers=SIGNED_IN) for _ in range(limits.BURST + 1)]
+    assert {reply.status_code for reply in replies} == {200}
+    assert replies[0].json()["includes_private"] is True
+    assert replies[-1].json()["private_failed"] is True
 
 
 def test_a_visitors_low_quota_does_not_pause_everyone(fake_github: FakeGitHub) -> None:

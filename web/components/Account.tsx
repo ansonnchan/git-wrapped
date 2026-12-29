@@ -1,3 +1,4 @@
+import type { Recap } from '../lib/api';
 import { SignIn } from './SignIn';
 
 const SignOut = () => (
@@ -7,8 +8,9 @@ const SignOut = () => (
 );
 
 /** The line on a recap about private activity. */
-export function Account({ included, invite }: { included: boolean; invite: boolean }) {
-  if (included) return <div className="account">Includes private activity · <SignOut /></div>;
+export function Account({ recap, invite }: { recap: Recap; invite: boolean }) {
+  if (recap.includes_private) return <div className="account">Includes private activity · <SignOut /></div>;
+  if (recap.private_failed) return <div className="account">Couldn’t load your private activity, try again soon · <SignOut /></div>;
   if (invite) return <div className="account">Is this you? <SignIn /></div>;
   return null;
 }

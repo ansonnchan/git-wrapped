@@ -20,6 +20,7 @@ export type Personality =
 export type Recap = {
   user: { login: string; avatar: string; years: number[] };
   includes_private: boolean; // only on the visitor's own recap, when signed in
+  private_failed: boolean; // signed in, but this is only the public recap
   start: string;
   end: string;
   finished: boolean;

@@ -120,7 +120,9 @@ def query_user(query: str, visitor_token: str | None = None, **variables: str) -
         if types == ["NOT_FOUND"]:
             raise UserNotFound
         raise GitHubError(f"GraphQL errors: {types}")
-    return body["data"]["user"]
+    if not (user := body["data"]["user"]):
+        raise GitHubError("no user in the response")
+    return user
 
 
 def start_of(day: date) -> str:
