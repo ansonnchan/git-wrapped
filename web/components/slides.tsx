@@ -205,11 +205,6 @@ function Comparison({ text, note }: { text: string; note: string }) {
   );
 }
 
-// the rest use the deadpan picture until theirs is drawn
-const DRAWN: PersonalityName[] = [
-  'enigma', 'good-samaritan', 'repo-butterfly', 'streak-goblin', 'weekend-warrior', 'wildcard',
-];
-
 function Personality({ pose, title, line }: { pose: Pose; title: string; line: string }) {
   return (
     <>
@@ -249,8 +244,7 @@ export function slidesFor(recap: Recap, replay: number): Slide[] {
   }
   const personality = words.personalityWords(recap);
   if (recap.personality && personality) {
-    const { name } = recap.personality;
-    const pose = DRAWN.includes(name) ? name : 'deadpan';
+    const pose = recap.personality.name;
     slides.push({
       name: 'personality', seconds: 5, pose, place: 'inside',
       body: <Personality pose={pose} {...personality} />,
