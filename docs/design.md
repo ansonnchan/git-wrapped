@@ -18,7 +18,7 @@ The website does not show merged pull requests or starred repos, so it does not 
 
 ## Website
 
-- **Story:** a phone-shaped card over a painted winter cabin scene moves through eight slides in about 35 seconds. Visitors can pause, go back and forth, or skip.
+- **Story:** a phone-shaped card over a painted winter cabin scene moves through nine slides in about 40 seconds. Visitors can pause, go back and forth, or skip.
 - **Summary:** the main numbers on one screen, with a Replay button. It says when the recap was last updated.
 - **Busiest day:** list every day tied for the most contributions.
 - **Loading:** on wide screens a tractor flattens the mascot's snowman. Every load is held for at least 2.4 seconds so it can be seen. Phones and visitors who prefer reduced motion never wait for it.
@@ -26,7 +26,7 @@ The website does not show merged pull requests or starred repos, so it does not 
 - **Top bar:** music, Home, About and the GitHub repository, on every page. Home is left out where the page has its own: the home page, the story and the summary.
 - **Music:** one song on repeat, from a small player behind the record at the top left. It opens by itself on wide screens. Browsers may block the sound until the first click, so it tries again then. A click anywhere else closes the player, and the song goes on.
 - **One look:** the scene is always at dusk, so there is no light or dark mode.
-- **Personality card:** joins the story in phase 1B.
+- **Personality card:** the last card of the story, with a deadpan mascot. The summary shows the name under the username.
 
 ## Periods
 
@@ -42,19 +42,29 @@ Everything works anonymously. GitHub sign-in is optional and only adds private c
 
 ## Personalities
 
-Code assigns the personality and the AI only writes the roast, so results stay consistent. These thresholds are starting guesses for a monthly recap; yearly ones need their own values:
+Code assigns the personality and the AI only writes the roast, so results stay consistent. Only years have one. The cutoffs are judgement calls, checked on five real accounts:
 
-| Personality | Starting rule |
+| Personality | Yearly rule |
 | --- | --- |
-| Good Samaritan | 5+ PRs to repos they don't own |
-| Coding Ninja | Known private work above 50% of contributions |
-| Weekend Warrior | Over half of activity on weekends |
-| Streak Goblin | 14+ day streak |
-| Repo Hopper | Commits in 6+ repos |
-| One-Repo Monogamist | 90%+ of commits in one repo |
-| Ghost | Fewer than 3 contributions |
+| One-Hit Wonder | 25%+ of contributions on one day, with no tie |
+| Weekend Warrior | 40%+ of contributions on weekends (an even spread gives 29%) |
+| The Enigma | Known private work is 50%+ of contributions |
+| Backseat Driver | 25+ reviews, and more reviews than pull requests |
+| Streak Goblin | 21+ day streak |
+| Good Samaritan | 10+ pull requests outside their own account, across 3+ owners |
+| Serial Starter | 10+ repos created |
+| Hibernator | 60+ quiet days between two active ones |
+| The Repo Butterfly | Commits in 12+ repos |
+| One-Repo Monogamist | 90%+ of public commits in one repo |
+| Ghost | 1 to 11 contributions |
+| Wildcard | Nothing else matches |
 
-Check Ghost first, then rank the others by how far each passes its threshold. Once the benchmark exists, replace guesses with percentiles where possible, such as "top 5% for weekend share".
+- Check Ghost first, then rank the others by how far each passes its cutoff (value divided by cutoff). Stop at twice the cutoff, or big counts would always beat percentages. Ties go to the one listed first.
+- The percentage rules and Hibernator need at least 25 contributions, or 25 public commits for One-Repo Monogamist.
+- An unfinished year uses the same cutoffs with the numbers so far, so its personality can still change.
+- An empty year has no personality.
+
+Once the benchmark exists, replace guesses with percentiles where possible, such as "top 5% for weekend share".
 
 ## AI roast
 

@@ -52,6 +52,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 - Commits by repository cover at most 100 repos, so breakdowns for very busy accounts can be incomplete.
 - Commit timezones vary, so weekend labels are approximate.
 - Pull request outcomes, reviews and stars cover the latest 100 of each, and have their own route because they are slower. The website does not use it. Dismissed reviews no longer show their original verdict.
+- Pull requests by repository also cover at most 100 repos, so the count behind Good Samaritan can be low for very busy accounts. Asking for them added up to about 1.5 seconds for the busiest account tested.
 - Languages use each repo's percentage breakdown, weighted by the user's commits there. This describes the repos, not the lines the user wrote.
 
 ## Data and caching
@@ -69,6 +70,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 | Percentiles | Metric, period, start date | Percentile breakpoints and sample size |
 
 - **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. A period keeps the 1 hour expiry until 2 days after it ends, so late contributions are not missed for a month. Shared recaps stay until the user removes them or the project shuts down. An expired recap is fetched from GitHub again. DynamoDB deletes old items late, so check the expiry time on every read. Username lookups last 1 day, so a renamed account or a new year shows up quickly.
+- **Personality:** worked out when a recap is fetched and saved with it. After changing a cutoff, raise `VERSION` in `api/app/cache.py`, or saved recaps keep the old result.
 - **Coalescing:** a conditional write takes the fetch lock, so simultaneous requests for one recap cause a single GitHub fetch.
 - **Fallback:** show stale data if GitHub fails, and wait 30 seconds before trying that recap again. Expired data is kept for 7 more days for this, and each recap says when it was last updated. Remember unknown usernames for 10 minutes.
 - **While refreshing:** if an expired recap is already being fetched, show the old one instead of making others wait.
