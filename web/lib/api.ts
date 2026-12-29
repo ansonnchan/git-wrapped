@@ -1,3 +1,5 @@
+import type { Session } from './session';
+
 export type Totals = {
   contributions: number;
   commits: number;
@@ -17,6 +19,7 @@ export type Personality =
 
 export type Recap = {
   user: { login: string; avatar: string; years: number[] };
+  includes_private: boolean; // only on the visitor's own recap, when signed in
   start: string;
   end: string;
   finished: boolean;
@@ -59,22 +62,29 @@ export function visitorAddress(headers: Headers): string {
   return headers.get('x-forwarded-for')?.split(',')[0].trim() ?? '';
 }
 
-// server only: this is where the api secret is sent
-export async function getRecap(username: string, year: string | null, visitor: string): Promise<Result> {
+// server only: this is where the api secret is sent. the session only counts on the visitor's own recap
+export async function getRecap(username: string, year: string | null, visitor: string, session: Session | null = null): Promise<Result> {
   if (!/^[A-Za-z0-9-]{1,39}$/.test(username)) return failed('unknown');
   if (year !== null && !/^\d{4}$/.test(year)) return failed('bad-year');
 
   const url = new URL(`/users/${username}/recap`, process.env.API_URL ?? 'http://localhost:8000');
   if (year) url.searchParams.set('year', year);
 
+  const headers: Record<string, string> = { 'X-API-Secret': process.env.API_SECRET ?? '', 'X-Visitor-IP': visitor };
+  const own = session?.login.toLowerCase() === username.toLowerCase();
+  if (session && own) headers['X-GitHub-Token'] = session.token;
+
   try {
     const response = await fetch(url, {
-      headers: { 'X-API-Secret': process.env.API_SECRET ?? '', 'X-Visitor-IP': visitor },
+      headers,
       cache: 'no-store',
       redirect: 'error', // never pass the secret on to another address
       signal: AbortSignal.timeout(30_000),
     });
     if (response.ok) return { ok: true, recap: (await response.json()) as Recap };
+
+    // they cancelled it at github, so show the public recap and let them sign in again
+    if (response.status === 401 && own) return getRecap(username, year, visitor);
 
     const problem = PROBLEMS[response.status];
     if (!problem) console.error(`recap failed: api returned ${response.status}`);

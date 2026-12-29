@@ -9,7 +9,7 @@ const none: Totals = {
 type Changes = Partial<Omit<Recap, 'totals' | 'previous_totals'>> & { totals?: Partial<Totals>; previous_totals?: Partial<Totals> };
 const recap = ({ totals, previous_totals, ...rest }: Changes): Recap => ({
   user: { login: 'octocat', avatar: '', years: [2026] },
-  start: '2026-01-01', end: '2026-12-27', finished: false,
+  includes_private: false, start: '2026-01-01', end: '2026-12-27', finished: false,
   empty_repos_created: 0, longest_streak: 0, busiest_days: null, active_days: 0, top_weekday: null, top_month: null,
   month_averages: {}, top_repo: null, languages: [], comparisons: [], days: [], personality: null, updated_at: '',
   ...rest,

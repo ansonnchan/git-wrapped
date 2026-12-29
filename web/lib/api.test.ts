@@ -65,3 +65,21 @@ test('reads the visitor address from the first entry', () => {
   assert.equal(visitorAddress(new Headers({ 'x-forwarded-for': '203.0.113.7, 10.0.0.1' })), '203.0.113.7');
   assert.equal(visitorAddress(new Headers()), '');
 });
+
+const session = { token: 'visitor-token', login: 'Octocat' };
+const sentTokens = () => fakeFetch.mock.calls.map(({ arguments: [, init] }) => new Headers(init?.headers).get('x-github-token'));
+
+test('sends the token for the visitor’s own recap only', async () => {
+  reply = () => Response.json({});
+  await getRecap('octocat', '2025', '', session);
+  await getRecap('torvalds', '2025', '', session);
+  await getRecap('octocat', '2025', '');
+  assert.deepEqual(sentTokens(), ['visitor-token', null, null]);
+});
+
+test('shows the public recap when the token stopped working', async () => {
+  const replies = [new Response(null, { status: 401 }), Response.json({ finished: true })];
+  reply = () => replies.shift()!;
+  assert.deepEqual(await getRecap('octocat', '2025', '', session), { ok: true, recap: { finished: true } });
+  assert.deepEqual(sentTokens(), ['visitor-token', null]);
+});
