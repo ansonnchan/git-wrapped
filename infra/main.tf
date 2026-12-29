@@ -1,11 +1,16 @@
 locals {
-  name = "git-wrapped"
+  name    = "git-wrapped"
+  project = "git-wrapped-api" # the api's project name on Vercel
+  issuer  = "oidc.vercel.com/${var.vercel_team}"
 }
 
+# a fixed size inside the always free 25, so a flood of visitors gets errors instead of a bill
 resource "aws_dynamodb_table" "main" {
-  name         = local.name
-  billing_mode = "PAY_PER_REQUEST"
-  hash_key     = "key"
+  name           = local.name
+  billing_mode   = "PROVISIONED"
+  read_capacity  = 25
+  write_capacity = 25
+  hash_key       = "key"
 
   attribute {
     name = "key"
@@ -18,6 +23,12 @@ resource "aws_dynamodb_table" "main" {
   }
 }
 
+# lets the api on Vercel use the table without a permanent key
+resource "aws_iam_openid_connect_provider" "vercel" {
+  url            = "https://${local.issuer}"
+  client_id_list = ["https://vercel.com/${var.vercel_team}"]
+}
+
 resource "aws_iam_role" "api" {
   name = "${local.name}-api"
 
@@ -25,96 +36,38 @@ resource "aws_iam_role" "api" {
     Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
-      Action    = "sts:AssumeRole"
-      Principal = { Service = "lambda.amazonaws.com" }
+      Action    = "sts:AssumeRoleWithWebIdentity"
+      Principal = { Federated = aws_iam_openid_connect_provider.vercel.arn }
+      # only the live api, not previews or other projects
+      Condition = {
+        StringEquals = {
+          "${local.issuer}:aud" = "https://vercel.com/${var.vercel_team}"
+          "${local.issuer}:sub" = "owner:${var.vercel_team}:project:${local.project}:environment:production"
+        }
+      }
     }]
   })
 }
 
-# only what the api uses: its own table and its own logs
 resource "aws_iam_role_policy" "api" {
   name = "api"
   role = aws_iam_role.api.id
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      {
-        Effect   = "Allow"
-        Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"]
-        Resource = aws_dynamodb_table.main.arn
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-        Resource = "${aws_cloudwatch_log_group.api.arn}:*"
-      },
-    ]
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"]
+      Resource = aws_dynamodb_table.main.arn
+    }]
   })
 }
 
-resource "aws_cloudwatch_log_group" "api" {
-  name              = "/aws/lambda/${local.name}-api"
-  retention_in_days = 14
-}
-
-# run build.sh first
-data "archive_file" "api" {
-  type        = "zip"
-  source_dir  = "${path.module}/build/api"
-  output_path = "${path.module}/build/api.zip"
-}
-
-resource "aws_lambda_function" "api" {
-  function_name    = "${local.name}-api"
-  role             = aws_iam_role.api.arn
-  filename         = data.archive_file.api.output_path
-  source_code_hash = data.archive_file.api.output_base64sha256
-
-  runtime       = "python3.13"
-  architectures = ["arm64"]
-  handler       = "app.main.handler"
-  memory_size   = 512
-  timeout       = 30 # no longer than LOCK_SECONDS in cache.py, so a lock never expires mid-fetch
-
-  environment {
-    variables = {
-      TABLE_NAME   = aws_dynamodb_table.main.name
-      GITHUB_TOKEN = var.github_token
-      API_SECRET   = var.api_secret
-    }
-  }
-
-  depends_on = [aws_cloudwatch_log_group.api, aws_iam_role_policy.api]
-}
-
-# open to the internet, but the api rejects anyone without the shared secret
-resource "aws_lambda_function_url" "api" {
-  function_name      = aws_lambda_function.api.function_name
-  authorization_type = "NONE"
-}
-
-# aws needs both permissions for a public url
-resource "aws_lambda_permission" "url" {
-  statement_id           = "PublicUrl"
-  action                 = "lambda:InvokeFunctionUrl"
-  function_name          = aws_lambda_function.api.function_name
-  principal              = "*"
-  function_url_auth_type = "NONE"
-}
-
-resource "aws_lambda_permission" "invoke_through_url" {
-  statement_id             = "PublicUrlInvoke"
-  action                   = "lambda:InvokeFunction"
-  function_name            = aws_lambda_function.api.function_name
-  principal                = "*"
-  invoked_via_function_url = true
-}
-
+# this should cost nothing, so any real spending is worth an email
 resource "aws_budgets_budget" "monthly" {
   name         = local.name
   budget_type  = "COST"
-  limit_amount = "5"
+  limit_amount = "1"
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
 
@@ -123,18 +76,16 @@ resource "aws_budgets_budget" "monthly" {
     include_credit = false
   }
 
-  dynamic "notification" {
-    for_each = [20, 100]
-    content {
-      comparison_operator        = "GREATER_THAN"
-      threshold                  = notification.value
-      threshold_type             = "PERCENTAGE"
-      notification_type          = "ACTUAL"
-      subscriber_email_addresses = [var.alert_email]
-    }
+  notification {
+    comparison_operator        = "GREATER_THAN"
+    threshold                  = 100
+    threshold_type             = "PERCENTAGE"
+    notification_type          = "ACTUAL"
+    subscriber_email_addresses = [var.alert_email]
   }
 }
 
-output "api_url" {
-  value = aws_lambda_function_url.api.function_url
+output "role_arn" {
+  description = "Set as AWS_ROLE_ARN on the api's Vercel project"
+  value       = aws_iam_role.api.arn
 }

@@ -1,3 +1,2 @@
-github_token = ""
-api_secret   = ""
-alert_email  = ""
+vercel_team = ""
+alert_email = ""

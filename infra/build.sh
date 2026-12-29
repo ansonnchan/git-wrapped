@@ -1,5 +1,5 @@
 #!/bin/sh
-# Put the API, the benchmark crawler and their packages in build/api, ready for Lambda.
+# Put the benchmark crawler and its packages in build/api, ready for Lambda.
 set -e
 cd "$(dirname "$0")"
 rm -rf build
