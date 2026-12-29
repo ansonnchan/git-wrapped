@@ -76,7 +76,7 @@ Code assigns the personality, and every line is written by hand. No AI is used. 
 
 - Check Ghost first, then rank the others by how far each passes its cutoff (value divided by cutoff). Stop at twice the cutoff, or big counts would always beat percentages. Ties go to the one listed first.
 - The percentage rules and Hibernator need at least 25 contributions, or 25 public commits for One-Repo Monogamist.
-- An unfinished year uses the same cutoffs with the numbers so far, so its personality can still change.
+- An unfinished year has no personality until December, because the cutoffs are for whole years. In December it uses the numbers so far, so it can still change.
 - An empty year has no personality.
 
 Once the benchmark exists, replace guesses with percentiles where possible, such as "top 5% for weekend share".

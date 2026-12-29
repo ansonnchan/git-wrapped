@@ -155,6 +155,13 @@ def test_recap_for_someone_who_only_joined() -> None:
     assert recap["personality"] is None
 
 
+@pytest.mark.parametrize(("today", "has_one"), [("2026-11-30", False), ("2026-12-01", True), ("2027-01-01", True)])
+def test_personality_waits_until_december(today: str, has_one: bool) -> None:
+    current = make_collection(make_days(date(2026, 1, 1), 5))
+    recap = build_recap("U_1", current, make_collection({}), get_period(2026, None, date.fromisoformat(today)))
+    assert (recap["personality"] is not None) == has_one
+
+
 def test_new_private_repos_are_counted_but_hidden() -> None:
     current = make_collection(make_days(date(2026, 1, 1), 5))
     current["repositoryContributions"]["nodes"].append(None)

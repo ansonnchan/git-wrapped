@@ -170,9 +170,10 @@ def build_recap(
         "comparisons": get_comparisons(current_totals["contributions"]),
         "days": [{"date": day.isoformat(), "count": days[day]} for day in sorted(days)],
     }
-    # the cutoffs are for whole years
+    # the cutoffs are for whole years, so wait until a year is nearly over
+    too_early = period.month is not None or (not period.finished and period.end.month < 12)
     outside = outside_pull_requests(current["pullRequestContributionsByRepository"], user_id)
-    recap["personality"] = None if period.month else get_personality(recap, outside, public_commits)
+    recap["personality"] = None if too_early else get_personality(recap, outside, public_commits)
     numbers = current_totals | {"active_days": recap["active_days"], "longest_streak": recap["longest_streak"]}
     joined = current["joinedGitHubContribution"] is not None
     recap["rankings"] = {} if period.month else get_rankings(numbers, joined, period.end, period.finished)
