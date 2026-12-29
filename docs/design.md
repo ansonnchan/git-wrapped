@@ -29,9 +29,9 @@ The website does not show merged pull requests or starred repos, so it does not 
 
 ## Periods
 
-- **Calendar year** is the main view, such as "2026 Wrapped". A new year opens on December 1, shown as "2027 so far" until it ends. Until then the site shows the year before.
+- **Calendar year** is the main view, such as "2026 Wrapped". A new year opens on December 1, shown as "2027 so far" until it ends. Until then the site opens on the year before.
 - **Yearly only:** the website shows years. The API also supports calendar months, but the website does not use them.
-- **Two years at most:** there is no year picker. The summary has a small link to the year before. The website starts at 2025, so older addresses open the latest year instead.
+- **One other year:** there is no year picker. The summary has a small link to the year so far, such as "See 2027 so far", or to the year before if there is nothing in it yet. The website starts at 2025, so older addresses open the latest finished year instead.
 - **Empty years:** hidden private work also looks empty, so say "No public contributions found" and keep the joke gentle, such as "Your GitHub was feeling a little shy." Invite the user to sign in to include private activity. Only a signed-in user gets the harsher line, "A remarkably productive year of doing absolutely nothing."
 - Rankings start with 2026. Earlier years show the full recap without them, since ranking them would mean crawling those years for the whole sample.
 - Everyone is ranked against active developers in 2026. A later year that is not over is compared with the same point in 2026.

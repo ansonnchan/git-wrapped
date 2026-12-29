@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Recap } from '../lib/api';
 import * as words from '../lib/words';
-import { otherYear } from '../lib/dates';
+import { otherYear, yearName } from '../lib/dates';
 import { Account } from './Account';
 import { Graph } from './Graph';
 import { HomeLink } from './HomeLink';
@@ -27,7 +27,8 @@ export function Summary({ recap, invite, onReplay }: { recap: Recap; invite: boo
   // the story's buttons are gone, so keyboard and screen reader users start from here
   useEffect(() => title.current?.focus(), []);
 
-  const other = otherYear(words.yearOf(recap), user.years, new Date());
+  const today = new Date();
+  const other = otherYear(words.yearOf(recap), user.years, today);
   const personality = words.personalityWords(recap);
   const tied = busiest && busiest.dates.length > 1 ? busiest.dates.length : 0;
   const repoName = repo ? words.repoName(repo.name, user.login) : '';
@@ -44,8 +45,8 @@ export function Summary({ recap, invite, onReplay }: { recap: Recap; invite: boo
             <h1 ref={title} tabIndex={-1}>@{user.login}, {words.yearLabel(recap)}</h1>
             <small>
               {personality && <>{personality.title} · </>}
-              Updated {words.ago(recap.updated_at, new Date())}
-              {other && <> · <Link href={`/u/${user.login}/${other}`} prefetch={false}>See {other}</Link></>}
+              Updated {words.ago(recap.updated_at, today)}
+              {other && <> · <Link href={`/u/${user.login}/${other}`} prefetch={false}>See {yearName(other, today)}</Link></>}
             </small>
           </div>
           <div className="tools">
