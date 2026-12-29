@@ -50,7 +50,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 - Joining GitHub adds 1 to the calendar on that day. Subtract it before working out streaks, Ghost or who is active.
 - Commits by repository cover at most 100 repos, so breakdowns for very busy accounts can be incomplete.
 - Commit timezones vary, so weekend labels are approximate.
-- GitHub's own profile page can differ slightly from its API. For one account the page showed 2,074 for 2026 and the API 2,069, with a few contributions on neighbouring days. We show what the API says.
+- Totals can be slightly below GitHub's profile page: 0 to 1.4% on six accounts checked, never above. The API counts each reviewed pull request once, even if it was reviewed on several days, and appears to skip comments on the user's own pull requests. The page counts both. Asking month by month gives the same totals.
 - Pull request outcomes, reviews and stars cover the latest 100 of each, and have their own route because they are slower. The website does not use it. Dismissed reviews no longer show their original verdict.
 - Pull requests by repository also cover at most 100 repos, so the count behind Good Samaritan can be low for very busy accounts. Asking for them added up to about 1.5 seconds for the busiest account tested.
 - Languages use each repo's percentage breakdown, weighted by the user's commits there. This describes the repos, not the lines the user wrote.
