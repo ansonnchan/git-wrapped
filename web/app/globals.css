@@ -445,6 +445,32 @@ img {
   color: var(--amber);
   font-size: 15px;
 }
+.account {
+  font-size: 14px;
+  text-align: center;
+  text-wrap: balance;
+}
+.hello .account {
+  margin: 38px 0 0; /* leaves room for a problem with the name */
+  font-size: 15px;
+}
+.hello .row ~ .account {
+  margin-top: 6px;
+}
+.account a,
+.account button {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.account .sign-out {
+  display: contents;
+}
 .hello input::placeholder {
   color: var(--cream);
   opacity: 0.78;
@@ -1221,7 +1247,7 @@ img {
   .tools .icon {
     width: 40px;
   }
-  .sum .legal {
+  .sum :is(.account, .legal) {
     font-size: 12px;
   }
 }

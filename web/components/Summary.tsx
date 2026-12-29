@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { Recap } from '../lib/api';
 import * as words from '../lib/words';
 import { otherYear } from '../lib/dates';
+import { Account } from './Account';
 import { Graph } from './Graph';
 import { HomeLink } from './HomeLink';
 import { ReplayIcon } from './ReplayIcon';
@@ -20,7 +21,7 @@ const Card = ({ title, note, className, children }: CardProps) => (
 );
 
 /** Everything on one screen, over the blurred clearing. */
-export function Summary({ recap, onReplay }: { recap: Recap; onReplay: () => void }) {
+export function Summary({ recap, invite, onReplay }: { recap: Recap; invite: boolean; onReplay: () => void }) {
   const { user, totals, busiest_days: busiest, top_weekday: weekday, top_month: month, top_repo: repo, languages } = recap;
   const title = useRef<HTMLHeadingElement>(null);
   // the story's buttons are gone, so keyboard and screen reader users start from here
@@ -83,12 +84,12 @@ export function Summary({ recap, onReplay }: { recap: Recap; onReplay: () => voi
             </Card>
           )}
           {repo && (
-            <Card title="Favourite repo" note={words.count(repo.commits, 'commit')} className={languages.length ? 'line' : 'line rest'}>
+            <Card title={recap.includes_private ? 'Top public repo' : 'Favourite repo'} note={words.count(repo.commits, 'commit')} className={languages.length ? 'line' : 'line rest'}>
               <span className={repoName.length > 20 ? 'num many' : 'num'}>{repoName}</span>
             </Card>
           )}
           {languages.length > 0 && (
-            <Card title="Languages" className="wide">
+            <Card title={recap.includes_private ? 'Public languages' : 'Languages'} className="wide">
               <div className="stack" aria-hidden="true">
                 {shares.map(({ name, color, percent }) => <i key={name} style={{ width: `${percent}%`, background: color }} />)}
               </div>
@@ -100,6 +101,7 @@ export function Summary({ recap, onReplay }: { recap: Recap; onReplay: () => voi
             </Card>
           )}
         </div>
+        <Account included={recap.includes_private} invite={invite} />
         <small className="legal">An independent project, not affiliated with GitHub or Git</small>
       </div>
     </section>

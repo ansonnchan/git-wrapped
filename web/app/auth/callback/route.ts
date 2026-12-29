@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { closingPage } from '../../../lib/closingPage';
 import { canSignIn, finishSignIn } from '../../../lib/oauth';
 import { SESSION, SESSION_SECONDS, cookieOptions, seal, unseal } from '../../../lib/session';
 
@@ -13,9 +14,10 @@ export async function GET(request: NextRequest) {
   const session = ours && code ? await finishSignIn(origin, code, started.verifier) : null;
 
   const cancelled = searchParams.get('error') === 'access_denied';
-  const response = NextResponse.redirect(
-    session ? `${origin}/u/${session.login}` : `${origin}/${cancelled ? '' : '?sign-in=failed'}`,
-  );
+  const to = session ? `/u/${session.login}` : cancelled ? '' : '/?sign-in=failed';
+  const response = new NextResponse(closingPage(to), {
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
   response.cookies.delete('signing-in');
   if (session) response.cookies.set(SESSION, seal(session, SESSION_SECONDS), cookieOptions(SESSION_SECONDS));
   return response;

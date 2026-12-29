@@ -16,7 +16,7 @@ const SHORT_WAIT = 5; // the api asks for this when a recap is nearly ready
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** Shows the loading screen until the server sends the recap, then whatever came back. */
-export function RecapPage({ name, days, reply }: { name: string; days: number; reply: Promise<Result> }) {
+export function RecapPage({ name, days, invite, reply }: { name: string; days: number; invite: boolean; reply: Promise<Result> }) {
   const router = useRouter();
   const [shown, setShown] = useState<{ reply: Promise<Result>; result: Result } | null>(null);
   const started = useRef(0);
@@ -64,7 +64,7 @@ export function RecapPage({ name, days, reply }: { name: string; days: number; r
   }, [reply, name, router]);
 
   const result = shown?.reply === reply ? shown.result : null;
-  if (result?.ok && result.recap.totals.contributions > 0) return <Recap recap={result.recap} />;
+  if (result?.ok && result.recap.totals.contributions > 0) return <Recap recap={result.recap} invite={invite} />;
 
   return (
     <div aria-live="polite">
@@ -76,7 +76,7 @@ export function RecapPage({ name, days, reply }: { name: string; days: number; r
           </p>
         </Hello>
       )}
-      {result?.ok && <EmptyYear recap={result.recap} />}
+      {result?.ok && <EmptyYear recap={result.recap} invite={invite} />}
       {result?.ok === false && result.problem !== 'bad-year' && (
         <Problem kind={result.problem} name={name} retry={() => router.refresh()} />
       )}

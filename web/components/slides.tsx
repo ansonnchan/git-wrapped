@@ -156,7 +156,7 @@ function Repos({ recap }: { recap: Recap }) {
       {top && (
         <>
           <hr />
-          <Title>Your favourite repository is</Title>
+          <Title>Your favourite {recap.includes_private && 'public '}repository is</Title>
           <Word>{words.repoName(top.name, recap.user.login)}</Word>
           <p>{words.count(top.commits, 'commit')}.{totals.repos_with_commits > 1 && ' The others noticed.'}</p>
         </>
@@ -165,10 +165,10 @@ function Repos({ recap }: { recap: Recap }) {
   );
 }
 
-function Languages({ recap: { languages } }: { recap: Recap }) {
+function Languages({ recap: { languages, includes_private: signedIn } }: { recap: Recap }) {
   return (
     <>
-      <Title>What you wrote most</Title>
+      <Title>What you wrote most{signedIn && ' in public'}</Title>
       <Word>{languages[0].name}</Word>
       <div className="langs">
         {languages.map(({ name, color, percent }, i) => {

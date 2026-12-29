@@ -3,26 +3,32 @@ import type { Problem as Kind, Recap } from '../lib/api';
 import { otherYear } from '../lib/dates';
 import { readName } from '../lib/names';
 import { yearOf } from '../lib/words';
+import { Account } from './Account';
 import { Hello } from './Hello';
 import { NameForm } from './NameForm';
 import { ReplayIcon } from './ReplayIcon';
 
-export function EmptyYear({ recap }: { recap: Recap }) {
+export function EmptyYear({ recap, invite }: { recap: Recap; invite: boolean }) {
   const year = yearOf(recap);
   const other = otherYear(year, recap.user.years, new Date());
   return (
-    <Hello note title="Your GitHub was feeling a little shy" mood="deadpan">
-      <p>
-        no public contributions found for {year}{recap.finished ? '' : ' so far'}.
-        <br />
-        touching grass or private repos?
-      </p>
+    <Hello note title={recap.includes_private ? 'A remarkably productive year' : 'Your GitHub was feeling a little shy'} mood="deadpan">
+      {recap.includes_private ? (
+        <p>of doing absolutely nothing{recap.finished ? '' : ' so far'}.</p>
+      ) : (
+        <p>
+          no public contributions found for {year}{recap.finished ? '' : ' so far'}.
+          <br />
+          touching grass or private repos?
+        </p>
+      )}
       <div className="row">
         {other && <Link className="go" href={`/u/${recap.user.login}/${other}`} prefetch={false}>See {other}</Link>}
         <Link className="icon" href="/" aria-label="Try another name" title="Try another name">
           <svg className="line-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11M12.6 12.6L17 17" /></svg>
         </Link>
       </div>
+      <Account included={recap.includes_private} invite={invite} />
     </Hello>
   );
 }

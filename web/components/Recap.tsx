@@ -4,7 +4,7 @@ import { Story } from './Story';
 import { Summary } from './Summary';
 
 /** The story, then the summary. Each replay shows the next comparison. */
-export function Recap({ recap }: { recap: Data }) {
+export function Recap({ recap, invite }: { recap: Data; invite: boolean }) {
   const [replay, setReplay] = useState(0);
   const [done, setDone] = useState(false);
 
@@ -12,6 +12,7 @@ export function Recap({ recap }: { recap: Data }) {
   return (
     <Summary
       recap={recap}
+      invite={invite}
       onReplay={() => {
         setReplay(replay + 1);
         setDone(false);
