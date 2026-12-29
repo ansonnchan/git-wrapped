@@ -45,7 +45,8 @@ def one_repo(commits: int) -> dict[str, Any]:
 
 
 def pick(outside_prs: int = 0, **changes: Any) -> tuple[str, int]:
-    result = get_personality(make_recap(**changes), outside_prs)
+    recap = make_recap(**changes)
+    result = get_personality(recap, outside_prs, recap["totals"]["commits"])
     assert result
     return result["name"], result["value"]
 
@@ -71,7 +72,7 @@ def test_cutoffs(name: str, cutoff: int, at: dict[str, Any], below: dict[str, An
 
 
 def test_quiet_years() -> None:
-    assert get_personality(make_recap(0, busiest_days=None), 0) is None
+    assert get_personality(make_recap(0, busiest_days=None), 0, 0) is None
     # ghost comes before everything else
     assert pick(contributions=11, longest_streak=11, private=11) == ("ghost", 11)
     assert pick(contributions=12) == ("wildcard", 0)
@@ -124,3 +125,9 @@ def test_outside_pull_requests_need_three_owners() -> None:
     assert outside_pull_requests([repo("me", 9), repo("a", 50), repo("a", 5), repo("b", 4)], "me") == 0
     assert outside_pull_requests([repo("a", 5), repo("b", 4), repo("c", 1, private=True)], "me") == 0
     assert outside_pull_requests([], "me") == 0
+
+
+def test_one_repo_only_counts_public_commits() -> None:
+    # signed in, the total also has private commits, which the line does not talk about
+    recap = make_recap(commits=500, top_repo={"name": "a/b", "commits": 95})
+    assert get_personality(recap, 0, 100) == {"name": "one-repo-monogamist", "value": 95}

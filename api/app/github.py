@@ -18,6 +18,10 @@ class GitHubError(Exception):
     pass
 
 
+class SignInExpired(Exception):
+    """GitHub no longer accepts this visitor's token."""
+
+
 class GitHubPaused(GitHubError):
     """GitHub asked us to slow down, or our allowance is low."""
 
@@ -32,6 +36,7 @@ query($login: String!) {
 RECAP_QUERY = """
 query($id: ID!, $from: DateTime!, $to: DateTime!, $previousFrom: DateTime!, $previousTo: DateTime!) {
   user: node(id: $id) { ... on User {
+    isViewer
     current: contributionsCollection(from: $from, to: $to) {
       ...Totals
       repositoryContributions(first: 100) { totalCount nodes { repository { isEmpty } } }
@@ -77,13 +82,13 @@ query($id: ID!, $from: DateTime!, $to: DateTime!) {
 """
 
 
-def query_user(query: str, **variables: str) -> dict[str, Any]:
+def query_user(query: str, visitor_token: str | None = None, **variables: str) -> dict[str, Any]:
     start = time.perf_counter()
     try:
         response = httpx.post(
             "https://api.github.com/graphql",
             json={"query": query, "variables": variables},
-            headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"},
+            headers={"Authorization": f"Bearer {visitor_token or os.environ['GITHUB_TOKEN']}"},
             timeout=12,  # github gives up on a query after 10
         )
     except httpx.HTTPError as error:
@@ -97,7 +102,12 @@ def query_user(query: str, **variables: str) -> dict[str, Any]:
         body = {}
 
     refused = quota.is_refused(response.status_code, body.get("errors") or [])
-    if seconds := quota.seconds_to_pause(refused, response.headers):
+    if visitor_token and response.status_code == 401:
+        raise SignInExpired
+    if visitor_token and refused:
+        # this is their own limit, so do not pause everyone else
+        raise GitHubError(f"refused a visitor's token with status {response.status_code}")
+    if not visitor_token and (seconds := quota.seconds_to_pause(refused, response.headers)):
         quota.pause(seconds)
     if refused:
         raise GitHubPaused(f"refused with status {response.status_code}")
@@ -132,9 +142,10 @@ def fetch_user(login: str) -> dict[str, Any]:
     }
 
 
-def fetch_recap(user_id: str, period: Period) -> dict[str, Any]:
+def fetch_recap(user_id: str, period: Period, visitor_token: str | None = None) -> dict[str, Any]:
     return query_user(
         RECAP_QUERY,
+        visitor_token,
         id=user_id,
         **{"from": start_of(period.start)},
         to=end_of(period.end),

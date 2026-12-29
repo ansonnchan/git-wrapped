@@ -22,10 +22,12 @@ class FakeGitHub:
 
     def __init__(self) -> None:
         self.sent: list[dict[str, Any]] = []
+        self.tokens: list[str] = []
         self.reply: Callable[[dict[str, Any]], httpx.Response] = lambda sent: httpx.Response(500)
 
     def post(self, url: str, json: dict[str, Any], **kwargs: Any) -> httpx.Response:
         self.sent.append(json)
+        self.tokens.append(kwargs["headers"]["Authorization"].removeprefix("Bearer "))
         response = self.reply(json)
         response.request = httpx.Request("POST", url)
         return response
@@ -314,3 +316,73 @@ def test_lambda_function_url(fake_github: FakeGitHub, monkeypatch: pytest.Monkey
     response = handler(event, None)
     assert response["statusCode"] == 200
     assert json.loads(response["body"])["start"] == "2026-12-01"
+
+
+SIGNED_IN = {"X-GitHub-Token": "visitor"}
+
+
+def private_reply(fake: FakeGitHub, own: bool = True) -> Callable[[dict[str, Any]], httpx.Response]:
+    """30 public contributions, or 100 with the visitor's own token."""
+
+    def reply(sent: dict[str, Any]) -> httpx.Response:
+        if fake.tokens[-1] == "fake":
+            if "contributionYears" in sent["query"]:
+                return recap_reply(sent)
+            days = make_collection(make_days(date(2026, 1, 1), 10, 0, 10, 0, 10))
+        else:
+            days = make_collection(make_days(date(2026, 1, 1), 20, 20, 20, 20, 20))
+        return user_reply({"isViewer": own, "current": days, "previous": days})
+
+    return reply
+
+
+def test_signing_in_adds_private_work_without_saving_it(fake_github: FakeGitHub) -> None:
+    fake_github.reply = private_reply(fake_github)
+    mine = client.get("/users/someone/recap?year=2026", headers=SIGNED_IN).json()
+    assert mine["includes_private"] is True
+    assert (mine["totals"]["contributions"], mine["totals"]["private"]) == (100, 70)
+    assert mine["personality"] == {"name": "enigma", "value": 70}
+    assert fake_github.tokens == ["fake", "fake", "visitor"]
+
+    # everyone else still gets the public one, and nothing about the visit is in the database
+    others = client.get("/users/someone/recap?year=2026").json()
+    assert others["includes_private"] is False
+    assert (others["totals"]["contributions"], others["totals"]["private"]) == (30, 0)
+    items = str(boto3.resource("dynamodb").Table(TABLE).scan()["Items"])
+    assert "enigma" not in items and "'visitor'" not in items
+    assert len(fake_github.sent) == 3
+
+    # it is fetched again every time
+    client.get("/users/someone/recap?year=2026", headers=SIGNED_IN)
+    assert fake_github.tokens[3:] == ["visitor"]
+
+
+def test_someone_elses_recap_stays_public(fake_github: FakeGitHub) -> None:
+    fake_github.reply = private_reply(fake_github, own=False)
+    body = client.get("/users/someone/recap?year=2026", headers=SIGNED_IN).json()
+    assert (body["includes_private"], body["totals"]["contributions"]) == (False, 30)
+
+
+@pytest.mark.parametrize(("status", "expected"), [(401, 401), (403, 502), (429, 502), (500, 502)])
+def test_a_visitors_bad_token_only_affects_them(fake_github: FakeGitHub, status: int, expected: int) -> None:
+    public = private_reply(fake_github)
+    fake_github.reply = lambda sent: (
+        public(sent) if fake_github.tokens[-1] == "fake" else httpx.Response(status, json={"message": "no"})
+    )
+    assert client.get("/users/someone/recap?year=2026", headers=SIGNED_IN).status_code == expected
+    # a pause would stop this new recap
+    assert client.get("/users/other/recap?year=2026").status_code == 200
+
+
+def test_a_visitors_low_quota_does_not_pause_everyone(fake_github: FakeGitHub) -> None:
+    public = private_reply(fake_github)
+
+    def reply(sent: dict[str, Any]) -> httpx.Response:
+        response = public(sent)
+        if fake_github.tokens[-1] == "visitor":
+            response.headers.update({"x-ratelimit-remaining": "1", "x-ratelimit-reset": str(int(time.time()) + 600)})
+        return response
+
+    fake_github.reply = reply
+    assert client.get("/users/someone/recap?year=2026", headers=SIGNED_IN).json()["includes_private"] is True
+    assert client.get("/users/other/recap?year=2026").status_code == 200

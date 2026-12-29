@@ -133,9 +133,22 @@ def totals(collection: dict[str, Any], days: dict[date, int]) -> dict[str, int]:
     }
 
 
-def build_recap(user_id: str, current: dict[str, Any], previous: dict[str, Any], period: Period) -> dict[str, Any]:
+def build_recap(
+    user_id: str,
+    current: dict[str, Any],
+    previous: dict[str, Any],
+    period: Period,
+    public: dict[str, int] | None = None,
+) -> dict[str, Any]:
+    """Pass the public totals when the data came from the user's own token, which mixes private work in."""
     days = daily_counts(current)
     current_totals = totals(current, days)
+    public_commits = current_totals["commits"]
+    if public:
+        public_commits = public["commits"]
+        # github stops saying how much was private, so compare with what everyone can see
+        visible = public["contributions"] - public["private"]
+        current_totals["private"] = max(current_totals["contributions"] - visible, 0)
     created = current["repositoryContributions"]["nodes"]
     commit_repos = current["commitContributionsByRepository"]
     month_averages = daily_averages(days, lambda day: day.strftime("%B"))
@@ -159,5 +172,5 @@ def build_recap(user_id: str, current: dict[str, Any], previous: dict[str, Any],
     }
     # the cutoffs are for whole years
     outside = outside_pull_requests(current["pullRequestContributionsByRepository"], user_id)
-    recap["personality"] = None if period.month else get_personality(recap, outside)
+    recap["personality"] = None if period.month else get_personality(recap, outside, public_commits)
     return recap

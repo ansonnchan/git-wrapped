@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime
 from typing import Annotated, Any
 
 from botocore.exceptions import BotoCoreError, ClientError
-from fastapi import Depends, FastAPI, HTTPException, Path, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Path, Request, Response
 from fastapi.responses import JSONResponse
 from mangum import Mangum
 
@@ -70,6 +70,11 @@ def user_not_found(request: Request, error: github.UserNotFound) -> JSONResponse
     return JSONResponse({"detail": "user not found"}, 404)
 
 
+@app.exception_handler(github.SignInExpired)
+def sign_in_expired(request: Request, error: github.SignInExpired) -> JSONResponse:
+    return JSONResponse({"detail": "sign in again"}, 401)
+
+
 @app.exception_handler(github.GitHubError)
 def github_failed(request: Request, error: github.GitHubError) -> JSONResponse:
     print(f"GitHub failed: {error}")
@@ -109,7 +114,9 @@ def get_user(username: str) -> dict[str, Any]:
 
 
 @app.get("/users/{username}/recap")
-def recap(username: Username, period: RequestedPeriod, today: Today) -> dict[str, Any]:
+def recap(
+    username: Username, period: RequestedPeriod, today: Today, x_github_token: Annotated[str | None, Header()] = None
+) -> dict[str, Any]:
     user = get_user(username)
 
     def fetch() -> dict[str, Any]:
@@ -124,7 +131,20 @@ def recap(username: Username, period: RequestedPeriod, today: Today) -> dict[str
         return result
 
     key = f"recap#{user['id']}#{period.name}"
-    return {"user": user, **cache.get_or_fetch(key, cache.lifetime(period, today), fetch)}
+    public = cache.get_or_fetch(key, cache.lifetime(period, today), fetch)
+    if x_github_token and (private := private_recap(user["id"], period, public, x_github_token)):
+        return {"user": user, "includes_private": True, **private}
+    return {"user": user, "includes_private": False, **public}
+
+
+def private_recap(user_id: str, period: Period, public: dict[str, Any], token: str) -> dict[str, Any] | None:
+    """The recap with private work, or None if the token is someone else's. Never save this."""
+    limits.spend_token()
+    data = github.fetch_recap(user_id, period, token)
+    if not data["isViewer"]:
+        return None
+    result = build_recap(user_id, data["current"], data["previous"], period, public["totals"])
+    return {**result, "updated_at": now(), "nearest_active_year": public["nearest_active_year"]}
 
 
 # separate from the recap because it is slower

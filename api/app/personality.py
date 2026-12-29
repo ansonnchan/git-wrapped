@@ -29,7 +29,7 @@ def outside_pull_requests(pull_request_repos: list[dict[str, Any]], user_id: str
     return sum(count for _, count in outside) if len({owner for owner, _ in outside}) >= OUTSIDE_OWNERS else 0
 
 
-def get_personality(recap: dict[str, Any], outside_prs: int) -> dict[str, Any] | None:
+def get_personality(recap: dict[str, Any], outside_prs: int, public_commits: int) -> dict[str, Any] | None:
     """The personality for a year, with the number that earned it."""
     totals = recap["totals"]
     contributions = totals["contributions"]
@@ -57,7 +57,7 @@ def get_personality(recap: dict[str, Any], outside_prs: int) -> dict[str, Any] |
         ("serial-starter", totals["repos_created"], 10),
         ("hibernator", quiet, 60),
         ("repo-butterfly", totals["repos_with_commits"], 12),
-        ("one-repo-monogamist", percent(top_repo, totals["commits"]), 90),
+        ("one-repo-monogamist", percent(top_repo, public_commits), 90),
     ]
     matches = [rule for rule in rules if rule[1] >= rule[2]]
     if not matches:
