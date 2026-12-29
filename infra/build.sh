@@ -1,5 +1,5 @@
 #!/bin/sh
-# Put the API and its packages in build/api, ready for Lambda.
+# Put the API, the benchmark crawler and their packages in build/api, ready for Lambda.
 set -e
 cd "$(dirname "$0")"
 rm -rf build
@@ -9,5 +9,5 @@ mkdir -p build/api
 uv export -q --project ../api --no-dev --no-emit-project --prune boto3 -o build/requirements.txt
 uv pip install -q --target build/api --python-version 3.13 --python-platform aarch64-manylinux2014 \
   --only-binary :all: -r build/requirements.txt
-cp -r ../api/app build/api/app
+cp -r ../api/app ../api/benchmark build/api
 find build/api -name __pycache__ -type d -prune -exec rm -r {} +
