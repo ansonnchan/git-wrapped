@@ -76,6 +76,7 @@ export function createdLine(recap: Recap) {
   if (!created) return null;
   const empty = recap.empty_repos_created;
   const started = `You started ${number(created)} ${recap.finished ? `in ${yearOf(recap)}` : 'this year'}.`;
+  if (empty === null) return started;
   // the api only checks the first 100
   const atLeast = created > 100 ? 'At least ' : '';
   if (!empty) return atLeast ? started : `${started} ${created === 1 ? 'It isn’t empty.' : 'None are still empty.'}`;

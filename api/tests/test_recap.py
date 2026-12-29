@@ -151,3 +151,11 @@ def test_recap_for_someone_who_only_joined() -> None:
     assert recap["comparisons"] == []
     assert recap["empty_repos_created"] == 1
     assert recap["personality"] is None
+
+
+def test_new_private_repos_are_counted_but_hidden() -> None:
+    current = make_collection(make_days(date(2026, 1, 1), 5))
+    current["repositoryContributions"]["nodes"].append(None)
+    recap = build_recap("U_1", current, make_collection({}), get_period(2026, None, date(2026, 1, 2)))
+    assert recap["totals"]["repos_created"] == 2
+    assert recap["empty_repos_created"] is None

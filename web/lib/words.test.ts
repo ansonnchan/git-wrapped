@@ -123,4 +123,5 @@ test('signed in, private work is already in the tiles', () => {
   assert.equal(madeOfLine(recap({ totals, includes_private: true })), 'The other 5 were a bit of everything else.');
   assert.equal(lastYearLine(recap({ includes_private: true })), 'No contributions by this day last year.');
   assert.equal(lastYearLine(recap({})), 'No public contributions by this day last year.');
+  assert.equal(createdLine(recap({ totals: { repos_created: 3 }, empty_repos_created: null })), 'You started 3 this year.');
 });

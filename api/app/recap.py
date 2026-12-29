@@ -158,7 +158,8 @@ def build_recap(
         "finished": period.finished,
         "totals": current_totals,
         "previous_totals": totals(previous, daily_counts(previous)),
-        "empty_repos_created": sum(node["repository"]["isEmpty"] for node in created),
+        # signed in, github counts new private repos but hides them, so we cannot tell if they are empty
+        "empty_repos_created": None if None in created else sum(node["repository"]["isEmpty"] for node in created),
         "longest_streak": longest_streak(days),
         "busiest_days": busiest_days(days),
         "active_days": sum(count > 0 for count in days.values()),

@@ -25,7 +25,7 @@ export type Recap = {
   finished: boolean;
   totals: Totals;
   previous_totals: Totals;
-  empty_repos_created: number;
+  empty_repos_created: number | null; // null when some are private, since github hides those
   longest_streak: number;
   busiest_days: { count: number; dates: string[] } | null;
   active_days: number;
