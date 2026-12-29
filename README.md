@@ -28,7 +28,7 @@ I couldn't find an official one from GitHub, so I'm making my own.
 - **Your habits:** contribution graph, longest streak, busiest days, top repo and languages
 - **Fun comparisons:** "If every contribution were a page, you'd have read *The Great Gatsby* 11 times."
 - **Your coding personality:** one of twelve, such as Streak Goblin or Hibernator
-- **Coming later:** a sarcastic roast, a share card and how you rank against other developers
+- **Coming later:** a share card and how you rank against other developers
 
 ## Tech stack
 

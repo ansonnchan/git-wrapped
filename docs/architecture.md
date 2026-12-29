@@ -13,7 +13,6 @@ Next.js on Vercel ---- demo mode ----> saved example recaps (JSON)
    v
 FastAPI on AWS Lambda ----> DynamoDB (cache, share links, limits, percentiles)
    |-- on cache miss -----> GitHub GraphQL
-   |-- for the roast -----> LLM API --> fact check --> template fallback
 
 Phase 2: benchmark
 
@@ -59,7 +58,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 
 | DynamoDB record | Key | Contents |
 | --- | --- | --- |
-| Recap cache | GitHub ID, period, start date | Stats, personality, roast, prompt version, expiry |
+| Recap cache | GitHub ID, period, start date | Stats, personality, expiry |
 | Activity cache | GitHub ID, period, start date | Stars, pull request outcomes, reviews, expiry |
 | Username lookup | Lowercase username | GitHub ID, avatar, years to show, expiry |
 | Shared recap | Random share ID | Snapshot the user chose to share |
