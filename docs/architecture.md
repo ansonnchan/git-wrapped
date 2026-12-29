@@ -84,6 +84,9 @@ A one-off crawl of 2026, frozen as a file in the repo, so rankings do not depend
 2. `benchmark/pipeline.py send` puts them in the queue, 20 people per message. All messages share one group in a FIFO queue, so only one runs at a time and GitHub's limits are respected.
 3. The crawler Lambda (`benchmark/collect.py`) saves each batch to S3: daily counts, commits, pull requests, issues, reviews and private count. Everyone's numbers end on the same day.
 4. `benchmark/pipeline.py download` copies the results back. `pipeline.py here` does the collecting without AWS.
+5. `benchmark/percentiles.py` works out what it takes to beat 50% to 99% of active people, for each day of 2026, and saves it as `api/app/rankings.json`. An unfinished year can then be compared with the same point in 2026. Pull requests only have a yearly total, so they are for whole years.
+
+Active means at least one contribution a month so far, so 12 for a whole year, not counting joining GitHub.
 
 - **Pacing:** rest as long as each request took, wait when GitHub refuses, and leave half of the hourly points for visitors.
 - **Failures:** a batch that is too heavy is split in half. Someone who still fails is recorded, since quietly losing very busy people would skew the rankings. SQS tries a batch twice, then sets it aside.
