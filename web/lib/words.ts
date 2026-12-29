@@ -118,6 +118,27 @@ export function personalityWords({ personality, totals, busiest_days: busiest }:
   return { title: TITLES[name], line: lines[name] };
 }
 
+/** The same lines in the visitor's own voice, for the picture they share. */
+export function shareLine({ personality, totals, busiest_days: busiest }: Recap) {
+  if (!personality) return '';
+  const { name, value } = personality;
+  const lines: Record<Personality, string> = {
+    'backseat-driver': `I left ${number(value)} reviews and opened ${totals.pull_requests ? count(totals.pull_requests, 'pull request') : 'no pull requests'}. Hands off the wheel, eyes on everything.`,
+    enigma: `${value}% of my contributions were private. No questions, please.`,
+    ghost: `${count(value, 'contribution')} that anyone could see. The cabin creaked louder.`,
+    'good-samaritan': `${number(value)} pull requests outside my own account. My halo is in the mail.`,
+    hibernator: `I went quiet for ${value} days, then came back. Bears do the same and nobody questions it.`,
+    'one-hit-wonder': `${value}% of my year happened on ${busiest ? dayName(busiest.dates[0], 'long') : 'one day'}. Don’t ask what was in that coffee.`,
+    'one-repo-monogamist': `${value}% of my public commits went to one repository. You’re all invited to the wedding.`,
+    'repo-butterfly': `${number(value)} repositories got commits from me. I really do get around.`,
+    'serial-starter': `I started ${number(value)} repositories. Number ${number(value + 1)} probably already has a name.`,
+    'streak-goblin': `${value} days straight, weekends included. The streak must go on, apparently.`,
+    'weekend-warrior': `${value}% of my contributions landed on weekends. I hear weekdays are nice too.`,
+    wildcard: 'They tried every label they have. None of them stuck.',
+  };
+  return lines[name];
+}
+
 export const perDayShort = (average: number) => (average ? `${average} a day` : '<0.1 a day');
 
 /** Such as "up from 44 by this day last year", for the summary. */

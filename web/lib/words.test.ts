@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Personality, Recap, Totals } from './api.ts';
-import { ago, changeBadge, changeFrom, changeLine, clock, createdLine, lastYearJoke, lastYearLine, madeOfLine, personalityWords, repoName, streakLine, weekdayLine } from './words.ts';
+import { ago, changeBadge, changeFrom, changeLine, clock, createdLine, lastYearJoke, lastYearLine, madeOfLine, personalityWords, repoName, shareLine, streakLine, weekdayLine } from './words.ts';
 
 const none: Totals = {
   contributions: 0, commits: 0, pull_requests: 0, issues: 0, reviews: 0, private: 0, repos_with_commits: 0, repos_created: 0,
@@ -81,6 +81,18 @@ test('personality lines use the number that earned them', () => {
   assert.match(line('one-hit-wonder', 31, { busiest_days: { count: 40, dates: ['2026-03-04'] } }) ?? '', /^31% .* on March 4\. /);
   assert.match(line('backseat-driver', 80) ?? '', /^You left 80 reviews and opened no pull requests\. /);
   assert.match(line('backseat-driver', 80, { totals: { pull_requests: 1 } }) ?? '', /opened 1 pull request\. /);
+});
+
+test('the shared picture speaks as the visitor', () => {
+  const names: Personality[] = [
+    'backseat-driver', 'enigma', 'ghost', 'good-samaritan', 'hibernator', 'one-hit-wonder',
+    'one-repo-monogamist', 'repo-butterfly', 'serial-starter', 'streak-goblin', 'weekend-warrior', 'wildcard',
+  ];
+  for (const name of names) {
+    const line = shareLine(recap({ personality: { name, value: 30 } }));
+    assert.doesNotMatch(line, /\b(you|your)\b(?!’re all invited)/i);
+    if (name !== 'wildcard') assert.match(line, /30/);
+  }
 });
 
 test('repos created and still empty', () => {
