@@ -182,6 +182,8 @@ def test_january_and_the_whole_year_are_cached_separately(fake_github: FakeGitHu
     year = client.get("/users/someone/recap?year=2026").json()
     january = client.get("/users/someone/recap?year=2026&month=1").json()
     assert (year["end"], january["end"]) == ("2026-12-26", "2026-01-31")
+    # only years have a personality
+    assert (year["personality"], january["personality"]) == ({"name": "ghost", "value": 5}, None)
 
 
 def test_failures_are_not_cached(fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:

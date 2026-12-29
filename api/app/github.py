@@ -44,6 +44,9 @@ query($id: ID!, $from: DateTime!, $to: DateTime!, $previousFrom: DateTime!, $pre
           }
         }
       }
+      pullRequestContributionsByRepository(maxRepositories: 100) {
+        contributions { totalCount } repository { isPrivate owner { id } }
+      }
     }
     previous: contributionsCollection(from: $previousFrom, to: $previousTo) {
       ...Totals

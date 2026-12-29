@@ -37,6 +37,7 @@ def make_collection(days: dict[date, int], joined: str | None = None) -> dict[st
             "nodes": [{"repository": {"isEmpty": True}}, {"repository": {"isEmpty": False}}],
         },
         "commitContributionsByRepository": [],
+        "pullRequestContributionsByRepository": [],
     }
 
 
@@ -140,7 +141,7 @@ def test_languages_are_weighted_by_commits() -> None:
 def test_recap_for_someone_who_only_joined() -> None:
     today = date(2026, 1, 2)
     current = make_collection(make_days(date(2026, 1, 1), 0, 1), "2026-01-02T18:00:00Z")
-    recap = build_recap(current, make_collection({}), get_period(2026, None, today))
+    recap = build_recap("U_1", current, make_collection({}), get_period(2026, None, today))
     assert recap["totals"]["contributions"] == 0
     assert recap["longest_streak"] == 0
     assert recap["busiest_days"] is None
@@ -149,3 +150,4 @@ def test_recap_for_someone_who_only_joined() -> None:
     assert recap["top_repo"] is None
     assert recap["comparisons"] == []
     assert recap["empty_repos_created"] == 1
+    assert recap["personality"] is None

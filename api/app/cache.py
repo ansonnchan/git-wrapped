@@ -14,7 +14,7 @@ from app.log import count
 from app.recap import Period
 
 # change this when the saved format changes, so old records are ignored
-VERSION = "v1"
+VERSION = "v2"
 
 HOUR = 60 * 60
 DAY = 24 * HOUR

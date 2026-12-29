@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from typing import Any, Callable
 
 from app.comparisons import get_comparisons
+from app.personality import get_personality, outside_pull_requests
 
 FIRST_YEAR = 1970  # commits can be dated before GitHub existed, but git dates start here
 ONE_DAY = timedelta(days=1)
@@ -132,13 +133,13 @@ def totals(collection: dict[str, Any], days: dict[date, int]) -> dict[str, int]:
     }
 
 
-def build_recap(current: dict[str, Any], previous: dict[str, Any], period: Period) -> dict[str, Any]:
+def build_recap(user_id: str, current: dict[str, Any], previous: dict[str, Any], period: Period) -> dict[str, Any]:
     days = daily_counts(current)
     current_totals = totals(current, days)
     created = current["repositoryContributions"]["nodes"]
     commit_repos = current["commitContributionsByRepository"]
     month_averages = daily_averages(days, lambda day: day.strftime("%B"))
-    return {
+    recap: dict[str, Any] = {
         "start": period.start.isoformat(),
         "end": period.end.isoformat(),
         "finished": period.finished,
@@ -156,3 +157,7 @@ def build_recap(current: dict[str, Any], previous: dict[str, Any], period: Perio
         "comparisons": get_comparisons(current_totals["contributions"]),
         "days": [{"date": day.isoformat(), "count": days[day]} for day in sorted(days)],
     }
+    # the cutoffs are for whole years
+    outside = outside_pull_requests(current["pullRequestContributionsByRepository"], user_id)
+    recap["personality"] = None if period.month else get_personality(recap, outside)
+    return recap

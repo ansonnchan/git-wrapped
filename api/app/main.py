@@ -114,7 +114,7 @@ def recap(username: Username, period: RequestedPeriod, today: Today) -> dict[str
 
     def fetch() -> dict[str, Any]:
         data = github.fetch_recap(user["id"], period)
-        result = build_recap(data["current"], data["previous"], period)
+        result = build_recap(user["id"], data["current"], data["previous"], period)
         result["updated_at"] = now()
         result["nearest_active_year"] = None
         if period.month is None and result["totals"]["contributions"] == 0:
