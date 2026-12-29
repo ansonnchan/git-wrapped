@@ -11,7 +11,7 @@ Browser
 Next.js on Vercel ---- demo mode ----> saved example recaps (JSON)
    |
    v
-FastAPI on AWS Lambda ----> DynamoDB (cache, share links, limits, percentiles)
+FastAPI on AWS Lambda ----> DynamoDB (cache, limits, percentiles)
    |-- on cache miss -----> GitHub GraphQL
 
 Phase 2: benchmark
@@ -61,14 +61,13 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 | Recap cache | GitHub ID, period, start date | Stats, personality, expiry |
 | Activity cache | GitHub ID, period, start date | Stars, pull request outcomes, reviews, expiry |
 | Username lookup | Lowercase username | GitHub ID, avatar, years to show, expiry |
-| Shared recap | Random share ID | Snapshot the user chose to share |
 | Fetch lock | Same key as the record being fetched | Short expiry |
 | Quota pause | One global key | Expiry |
 | Visitor limits | Hashed IP address | When their allowance is full again |
 | Visitor | Random anonymous ID | First seen date, used to count people |
 | Percentiles | Metric, period, start date | Percentile breakpoints and sample size |
 
-- **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. A period keeps the 1 hour expiry until 2 days after it ends, so late contributions are not missed for a month. Shared recaps stay until the user removes them or the project shuts down. An expired recap is fetched from GitHub again. DynamoDB deletes old items late, so check the expiry time on every read. Username lookups last 1 day, so a renamed account or a new year shows up quickly.
+- **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. A period keeps the 1 hour expiry until 2 days after it ends, so late contributions are not missed for a month. An expired recap is fetched from GitHub again. DynamoDB deletes old items late, so check the expiry time on every read. Username lookups last 1 day, so a renamed account or a new year shows up quickly.
 - **Personality:** worked out when a recap is fetched and saved with it. After changing a cutoff, raise `VERSION` in `api/app/cache.py`, or saved recaps keep the old result.
 - **Coalescing:** a conditional write takes the fetch lock, so simultaneous requests for one recap cause a single GitHub fetch.
 - **Fallback:** show stale data if GitHub fails, and wait 30 seconds before trying that recap again. Expired data is kept for 7 more days for this, and each recap says when it was last updated. Remember unknown usernames for 10 minutes.
@@ -82,7 +81,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 
 - Request basic read access at sign-in, never the `repo` permission, which also grants write access.
 - Keep the visitor's GitHub token in an encrypted, HTTP-only, short-lived cookie, never in the database.
-- Never put private results in the public cache. Save them only if the user chooses to share.
+- Never put private results in the public cache, or save them anywhere else.
 - Keep server secrets out of the browser and the repo.
 - Read public data with a GitHub token that has no scopes, so it cannot see private repos.
 - Accept requests only from our website, using a shared secret. This also makes the visitor address it sends trustworthy.

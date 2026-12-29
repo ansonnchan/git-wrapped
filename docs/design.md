@@ -7,12 +7,11 @@ What Git Wrapped does and the product rules behind it. See [architecture](archit
 A recap includes:
 
 1. **Totals:** commits, pull requests, issues, reviews, repositories with commits, and repositories created (including how many are still empty)
-2. **Patterns:** contribution graph, longest streak, active days, busiest days, most active weekday and month, daily averages, top repo and top languages
+2. **Patterns:** contribution graph, longest streak, active days, busiest days, most active weekday and month, daily averages, top repo (with its owner when it is someone else's) and top languages
 3. **Change:** contributions, commits, pull requests, issues and reviews compared with the previous year
 4. **Fun comparisons:** such as "If every contribution were a page, you'd have read *The Great Gatsby* 11 times", chosen to suit the size of the number. Each replay shows the next one.
 5. **Personality**
-6. **Share card**
-7. **Benchmark (phase 2):** how the numbers rank against a sample of active developers, such as "47 pull requests, more than 92% of active developers"
+6. **Benchmark (phase 2):** how the numbers rank against a sample of active developers, such as "47 pull requests, more than 92% of active developers"
 
 The website does not show merged pull requests or starred repos, so it does not load `/activity`. The API still offers it.
 
