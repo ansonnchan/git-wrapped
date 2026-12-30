@@ -1,5 +1,6 @@
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from datetime import date
 from threading import Barrier
 
@@ -71,6 +72,25 @@ def test_only_one_request_gets_the_lock(monkeypatch: pytest.MonkeyPatch) -> None
     # the request holding it crashed
     monkeypatch.setattr(time, "time", lambda: now + LOCK_SECONDS)
     assert take_lock("key")
+
+
+@pytest.mark.parametrize("error", [None, GitHubError("down")])
+def test_a_slow_request_leaves_the_next_ones_lock_alone(
+    monkeypatch: pytest.MonkeyPatch, error: Exception | None
+) -> None:
+    clock = Clock(monkeypatch)
+
+    def slow() -> str:
+        clock.now += LOCK_SECONDS
+        assert take_lock(f"{cache.VERSION}#key")  # ours ran out
+        if error:
+            raise error
+        return "slow"
+
+    with pytest.raises(GitHubError) if error else nullcontext():
+        get_or_fetch("key", HOUR, slow)
+    clock.now += LOCK_SECONDS - 1
+    assert not take_lock(f"{cache.VERSION}#key")
 
 
 def test_value_saved_just_before_taking_the_lock_is_used(monkeypatch: pytest.MonkeyPatch) -> None:

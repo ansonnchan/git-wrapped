@@ -1,5 +1,6 @@
 import os
 import time
+from collections.abc import Callable
 from functools import cache
 from typing import Any
 
@@ -7,6 +8,7 @@ import boto3
 import botocore.session
 from botocore.config import Config
 from botocore.credentials import AssumeRoleWithWebIdentityCredentialFetcher, DeferredRefreshableCredentials
+from botocore.exceptions import ClientError
 
 REGION = "us-east-1"
 
@@ -35,3 +37,14 @@ def read(key: str, consistent: bool = False) -> dict[str, Any] | None:
 def is_fresh(item: dict[str, Any] | None) -> bool:
     # dynamodb can take days to delete old items, so always check
     return item is not None and item["expires_at"] > time.time()
+
+
+def write_if(write: Callable[..., Any], **details: Any) -> bool:
+    """Write only if a condition holds. DynamoDB does both in one step, so only one request can win."""
+    try:
+        write(**details)
+        return True
+    except ClientError as error:
+        if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            return False
+        raise

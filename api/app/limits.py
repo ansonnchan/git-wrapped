@@ -4,9 +4,7 @@ import os
 import time
 from contextvars import ContextVar
 
-from botocore.exceptions import ClientError
-
-from app.db import table
+from app.db import table, write_if
 
 # each new fetch costs a token, and saved recaps are free
 BURST = 30
@@ -53,15 +51,10 @@ def spend_token() -> None:
 
 
 def update(expression: str, condition: str, values: dict[str, int]) -> bool:
-    try:
-        table().update_item(
-            Key={"key": f"visitor#{visitor.get()}"},
-            UpdateExpression=expression,
-            ConditionExpression=condition,
-            ExpressionAttributeValues=values,
-        )
-        return True
-    except ClientError as error:
-        if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
-            return False
-        raise
+    return write_if(
+        table().update_item,
+        Key={"key": f"visitor#{visitor.get()}"},
+        UpdateExpression=expression,
+        ConditionExpression=condition,
+        ExpressionAttributeValues=values,
+    )

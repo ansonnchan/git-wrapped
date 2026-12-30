@@ -3,11 +3,10 @@ import time
 from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any
-
-from botocore.exceptions import ClientError
+from uuid import uuid4
 
 from app import quota
-from app.db import is_fresh, read, table
+from app.db import is_fresh, read, table, write_if
 from app.github import GitHubError, GitHubPaused, UserNotFound
 from app.limits import TooManyRequests, spend_token
 from app.log import count
@@ -56,32 +55,38 @@ def save(key: str, value: Any, seconds: int) -> None:
     )
 
 
-def take_lock(key: str) -> bool:
+def take_lock(key: str) -> str | None:
+    """A name for this holder, or None if someone else has the lock."""
     now = int(time.time())
     expires_at = now + LOCK_SECONDS
-    try:
-        # dynamodb checks and writes in one step, so only one request can win
-        table().put_item(
-            Item={"key": f"lock#{key}", "expires_at": expires_at, "delete_at": expires_at},
-            ConditionExpression="attribute_not_exists(expires_at) OR expires_at <= :now",
-            ExpressionAttributeValues={":now": now},
-        )
-        return True
-    except ClientError as error:
-        if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
-            return False
-        raise
+    holder = uuid4().hex
+    taken = write_if(
+        table().put_item,
+        Item={"key": f"lock#{key}", "expires_at": expires_at, "delete_at": expires_at, "holder": holder},
+        ConditionExpression="attribute_not_exists(expires_at) OR expires_at <= :now",
+        ExpressionAttributeValues={":now": now},
+    )
+    return holder if taken else None
 
 
-def release_lock(key: str) -> None:
-    table().delete_item(Key={"key": f"lock#{key}"})
+# a slow request's lock can run out and go to someone else, so both of these check it is still ours
+def release_lock(key: str, holder: str) -> None:
+    write_if(
+        table().delete_item,
+        Key={"key": f"lock#{key}"},
+        ConditionExpression="holder = :holder",
+        ExpressionAttributeValues={":holder": holder},
+    )
 
 
-def pause(key: str) -> None:
+def pause(key: str, holder: str) -> None:
     """Hold the lock for a while after a failure, so nobody retries straight away."""
     expires_at = int(time.time()) + PAUSE_SECONDS
-    table().put_item(
-        Item={"key": f"lock#{key}", "expires_at": expires_at, "delete_at": expires_at, "failed": True}
+    write_if(
+        table().put_item,
+        Item={"key": f"lock#{key}", "expires_at": expires_at, "delete_at": expires_at, "failed": True},
+        ConditionExpression="holder = :holder",
+        ExpressionAttributeValues={":holder": holder},
     )
 
 
@@ -102,7 +107,7 @@ def get_or_fetch(key: str, seconds: int, fetch: Callable[[], Any]) -> Any:
         if is_fresh(item):
             count("cache_hit")
             return value_of(item)
-        if take_lock(key):
+        if holder := take_lock(key):
             break
         if item:
             count("cache_old")
@@ -117,7 +122,7 @@ def get_or_fetch(key: str, seconds: int, fetch: Callable[[], Any]) -> Any:
     item = read(key, consistent=True)
     if is_fresh(item):
         count("cache_hit")
-        release_lock(key)
+        release_lock(key, holder)
         return value_of(item)
 
     count("cache_miss")
@@ -128,18 +133,18 @@ def get_or_fetch(key: str, seconds: int, fetch: Callable[[], Any]) -> Any:
         value = fetch()
     except UserNotFound:
         save(key, None, NOT_FOUND_SECONDS)
-        release_lock(key)
+        release_lock(key, holder)
         raise
     except Exception as error:
         if isinstance(error, GitHubPaused | TooManyRequests):
-            release_lock(key)  # these already stop retries on their own
+            release_lock(key, holder)  # these already stop retries on their own
         else:
-            pause(key)
+            pause(key, holder)
         if item and isinstance(error, GitHubError | TooManyRequests):
             print(f"showing old data: {type(error).__name__} {error}")
             count("cache_old")
             return value_of(item)
         raise
     save(key, value, seconds)
-    release_lock(key)
+    release_lock(key, holder)
     return value
