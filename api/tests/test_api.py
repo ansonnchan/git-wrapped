@@ -116,73 +116,12 @@ def test_github_failures(fake_github: FakeGitHub, response: httpx.Response) -> N
     assert client.get("/users/someone/recap").status_code == 502
 
 
-def year_totals_reply(totals: dict[int, int]) -> Callable[[dict[str, Any]], httpx.Response]:
-    """An empty recap, then the totals for whichever years are asked about. The join is in 2021."""
-
-    def reply(sent: dict[str, Any]) -> httpx.Response:
-        if "contributionYears" in sent["query"]:
-            return recap_reply(sent, tuple(totals))
-        if "previous:" in sent["query"]:
-            return user_reply({"current": make_collection({}), "previous": make_collection({})})
-        return user_reply(
-            {
-                f"y{year}": {
-                    "contributionCalendar": {"totalContributions": total},
-                    "joinedGitHubContribution": {"occurredAt": "2021-05-01T00:00:00Z"} if year == 2021 else None,
-                }
-                for year, total in totals.items()
-                if f"y{year}:" in sent["query"]
-            }
-        )
-
-    return reply
-
-
-@pytest.mark.parametrize(
-    ("totals", "year", "nearest"),
-    [
-        ({2026: 9, 2025: 0, 2024: 5}, 2025, 2026),  # a tie goes to the newer year
-        ({2026: 9, 2025: 0, 2024: 0, 2023: 0, 2022: 3}, 2023, 2022),
-        ({2026: 0, 2021: 1}, 2026, None),  # 2021 is only the join
-        ({2026: 0}, 2026, None),
-    ],
-)
-def test_empty_year_points_to_the_nearest_active_one(
-    fake_github: FakeGitHub, totals: dict[int, int], year: int, nearest: int | None
-) -> None:
-    fake_github.reply = year_totals_reply(totals)
-    body = client.get(f"/users/someone/recap?year={year}").json()
-    assert body["user"]["years"] == list(totals)
-    assert body["nearest_active_year"] == nearest
-
-
-def test_empty_month_does_not_look_for_other_years(fake_github: FakeGitHub) -> None:
-    fake_github.reply = year_totals_reply({2026: 9, 2025: 5})
-    assert client.get("/users/someone/recap?year=2026&month=3").json()["nearest_active_year"] is None
-    assert len(fake_github.sent) == 2  # the user, then the recap
-
-
-def activity_reply(sent: dict[str, Any]) -> httpx.Response:
-    if "contributionYears" in sent["query"]:
-        return recap_reply(sent)
-    none = {"totalCount": 0, "nodes": []}
-    return user_reply(
-        {
-            "starredRepositories": {"pageInfo": {"hasNextPage": False}, "edges": []},
-            "contributionsCollection": {"pullRequestContributions": none, "pullRequestReviewContributions": none},
-        }
-    )
-
-
-@pytest.mark.parametrize(("route", "reply"), [("recap", recap_reply), ("activity", activity_reply)])
-def test_repeat_visits_use_the_cache(
-    fake_github: FakeGitHub, route: str, reply: Callable[[dict[str, Any]], httpx.Response]
-) -> None:
-    fake_github.reply = reply
-    first = client.get(f"/users/someone/{route}")
+def test_repeat_visits_use_the_cache(fake_github: FakeGitHub) -> None:
+    fake_github.reply = recap_reply
+    first = client.get("/users/someone/recap")
     assert first.status_code == 200
     for name in ("someone", "SomeOne"):
-        assert client.get(f"/users/{name}/{route}").json() == first.json()
+        assert client.get(f"/users/{name}/recap").json() == first.json()
     assert len(fake_github.sent) == 2
 
 

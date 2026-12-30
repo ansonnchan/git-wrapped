@@ -13,7 +13,6 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Path, Request, Resp
 from fastapi.responses import JSONResponse
 
 from app import cache, db, github, limits, log
-from app.activity import build_activity
 from app.recap import Period, build_recap, get_period
 
 app = FastAPI(title="Git Wrapped")
@@ -124,11 +123,6 @@ def recap(
         data = github.fetch_recap(user["id"], period)
         result = build_recap(user["id"], data["current"], data["previous"], period)
         result["updated_at"] = now()
-        result["nearest_active_year"] = None
-        if period.month is None and result["totals"]["contributions"] == 0:
-            result["nearest_active_year"] = github.fetch_nearest_active_year(
-                user["id"], period.start.year, user["years"]
-            )
         return result
 
     key = f"recap#{user['id']}#{period.name}"
@@ -156,18 +150,7 @@ def recap(
     if not data["isViewer"]:  # the token is someone else's
         return {"user": user, "includes_private": False, "private_failed": False, **public}
     private = build_recap(user["id"], data["current"], data["previous"], period, public["totals"])
-    private |= {"updated_at": now(), "nearest_active_year": public["nearest_active_year"]}
+    private["updated_at"] = now()
     # everyone they are ranked against only has public numbers
     private["rankings"] = public["rankings"]
     return {"user": user, "includes_private": True, "private_failed": False, **private}
-
-
-# separate from the recap because it is slower
-@app.get("/users/{username}/activity")
-def activity(username: Username, period: RequestedPeriod, today: Today) -> dict[str, Any]:
-    user = get_user(username)
-    return cache.get_or_fetch(
-        f"activity#{user['id']}#{period.name}",
-        cache.lifetime(period, today),
-        lambda: {**build_activity(github.fetch_activity(user["id"], period), period), "updated_at": now()},
-    )

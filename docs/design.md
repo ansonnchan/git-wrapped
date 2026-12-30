@@ -13,8 +13,6 @@ A recap includes:
 5. **Personality**
 6. **Rankings:** how the numbers compare with a sample of active developers, such as "47 pull requests, more than 92% of active developers"
 
-The website does not show merged pull requests or starred repos, so it does not load `/activity`. The API still offers it.
-
 ## Website
 
 - **Story:** a phone-shaped card over a painted winter cabin scene moves through up to ten slides in about 45 seconds. Visitors can pause, go back and forth, or skip.

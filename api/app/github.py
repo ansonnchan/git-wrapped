@@ -67,21 +67,6 @@ fragment Totals on ContributionsCollection {
 }
 """
 
-ACTIVITY_QUERY = """
-query($id: ID!, $from: DateTime!, $to: DateTime!) {
-  user: node(id: $id) { ... on User {
-    starredRepositories(first: 100, orderBy: {field: STARRED_AT, direction: DESC}) {
-      pageInfo { hasNextPage } edges { starredAt node { nameWithOwner isPrivate } }
-    }
-    contributionsCollection(from: $from, to: $to) {
-      pullRequestContributions(first: 100) { totalCount nodes { pullRequest { state } } }
-      pullRequestReviewContributions(first: 100) { totalCount nodes { pullRequestReview { state } } }
-    }
-  } }
-}
-"""
-
-
 def query_user(query: str, visitor_token: str | None = None, **variables: str) -> dict[str, Any]:
     start = time.perf_counter()
     try:
@@ -157,26 +142,3 @@ def fetch_recap(user_id: str, period: Period, visitor_token: str | None = None) 
         previousFrom=start_of(period.previous_start),
         previousTo=end_of(period.previous_end),
     )
-
-
-def fetch_activity(user_id: str, period: Period) -> dict[str, Any]:
-    return query_user(ACTIVITY_QUERY, id=user_id, **{"from": start_of(period.start)}, to=end_of(period.end))
-
-
-def fetch_nearest_active_year(user_id: str, year: int, years: list[int]) -> int | None:
-    """Somewhere to send people from an empty year. Newer years win a tie."""
-    # only the four closest, since more at once is too heavy for busy accounts
-    closest = sorted((y for y in years if y != year), key=lambda y: (abs(y - year), -y))[:4]
-    if not closest:
-        return None
-    fields = "".join(
-        f'y{y}: contributionsCollection(from: "{y}-01-01T00:00:00Z", to: "{y}-12-31T23:59:59Z")'
-        "{ contributionCalendar { totalContributions } joinedGitHubContribution { occurredAt } }"
-        for y in closest
-    )
-    user = query_user("query($id: ID!) { user: node(id: $id) { ... on User {" + fields + "} } }", id=user_id)
-    for y in closest:
-        joined = 1 if user[f"y{y}"]["joinedGitHubContribution"] else 0
-        if user[f"y{y}"]["contributionCalendar"]["totalContributions"] > joined:
-            return y
-    return None
