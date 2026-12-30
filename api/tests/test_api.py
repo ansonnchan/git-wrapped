@@ -8,6 +8,7 @@ from typing import Any
 import boto3
 import httpx
 import pytest
+from botocore.exceptions import ClientError
 from fastapi.testclient import TestClient
 from moto.sts.models import STSBackend
 
@@ -148,6 +149,40 @@ def test_failures_are_not_cached(fake_github: FakeGitHub, monkeypatch: pytest.Mo
 def test_database_failure_does_not_reach_github(fake_github: FakeGitHub) -> None:
     boto3.client("dynamodb").delete_table(TableName=TABLE)
     assert client.get("/users/someone/recap").status_code == 503
+    assert fake_github.sent == []
+
+
+def refuse(*args: Any, **kwargs: Any) -> None:
+    raise ClientError({"Error": {"Code": "ProvisionedThroughputExceededException"}}, "PutItem")
+
+
+def test_a_recap_we_cannot_save_is_still_shown(fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_github.reply = recap_reply
+    monkeypatch.setattr(cache, "WAIT_SECONDS", 0)
+    client.get("/users/someone/recap?year=2025")  # saves who they are
+    fake_github.sent.clear()
+    monkeypatch.setattr(cache, "save", refuse)
+    assert client.get("/users/someone/recap?year=2026").json()["totals"]["contributions"] == 5
+    # the next one waits, instead of asking github again straight away
+    assert client.get("/users/someone/recap?year=2026").status_code == 503
+    assert len(fake_github.sent) == 1
+
+
+@pytest.mark.parametrize("write", ["put_item", "update_item"])
+def test_old_recap_is_shown_when_the_database_refuses_writes(
+    fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], write: str
+) -> None:
+    fake_github.reply = recap_reply
+    first = client.get("/users/someone/recap").json()
+    fake_github.sent.clear()
+    later = time.time() + 2 * cache.HOUR
+    monkeypatch.setattr(time, "time", lambda: later)
+    monkeypatch.setattr(db.table(), write, refuse)
+    assert client.get("/users/someone/recap").json() == first
+    assert fake_github.sent == []
+    # the log says why, so too much traffic does not look like a wrong permission
+    assert "ProvisionedThroughputExceededException" in capsys.readouterr().out
+    assert client.get("/users/new/recap").status_code == 503
     assert fake_github.sent == []
 
 
@@ -348,6 +383,16 @@ def test_without_the_private_part_the_public_recap_still_shows(
     assert (body["includes_private"], body["private_failed"], body["totals"]["contributions"]) == (False, True, 30)
     # a pause would stop this new recap
     assert client.get("/users/other/recap?year=2026").status_code == 200
+
+
+def test_signed_in_visitors_see_the_public_recap_when_the_database_refuses_writes(
+    fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_github.reply = private_reply(fake_github)
+    client.get("/users/someone/recap?year=2026")
+    monkeypatch.setattr(db.table(), "update_item", refuse)
+    body = client.get("/users/someone/recap?year=2026", headers=SIGNED_IN).json()
+    assert (body["includes_private"], body["private_failed"], body["totals"]["contributions"]) == (False, True, 30)
 
 
 def test_a_cancelled_token_asks_them_to_sign_in_again(fake_github: FakeGitHub) -> None:

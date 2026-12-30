@@ -101,7 +101,7 @@ def still_fetching(request: Request, error: cache.StillFetching) -> JSONResponse
 @app.exception_handler(BotoCoreError)
 @app.exception_handler(ClientError)
 def database_failed(request: Request, error: Exception) -> JSONResponse:
-    print(f"DynamoDB failed: {type(error).__name__}")
+    print(f"DynamoDB failed: {db.reason(error)}")
     return JSONResponse({"detail": "something went wrong, try again soon"}, 503, {"Retry-After": "5"})
 
 
@@ -143,9 +143,9 @@ def recap(
         public = get_public()
     try:
         data = waiting.result()
-    except (github.GitHubError, github.UserNotFound, limits.TooManyRequests) as error:
+    except (github.GitHubError, github.UserNotFound, limits.TooManyRequests, *db.DATABASE_ERRORS) as error:
         # the public recap is still fine, so show that
-        print(f"private recap failed: {type(error).__name__}")
+        print(f"private recap failed: {db.reason(error)}")
         return {"user": user, "includes_private": False, "private_failed": True, **public}
     if not data["isViewer"]:  # the token is someone else's
         return {"user": user, "includes_private": False, "private_failed": False, **public}

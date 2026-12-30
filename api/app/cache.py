@@ -6,7 +6,7 @@ from typing import Any
 from uuid import uuid4
 
 from app import quota
-from app.db import is_fresh, read, table, write_if
+from app.db import DATABASE_ERRORS, carry_on, is_fresh, read, reason, table, write_if
 from app.github import GitHubError, GitHubPaused, UserNotFound
 from app.limits import TooManyRequests, spend_token
 from app.log import count
@@ -20,7 +20,7 @@ DAY = 24 * HOUR
 
 LOCK_SECONDS = 30  # frees the lock if the request holding it crashes
 WAIT_SECONDS = 15
-POLL_SECONDS = 0.25
+POLL_SECONDS = 1
 PAUSE_SECONDS = 30
 NOT_FOUND_SECONDS = 10 * 60
 
@@ -90,11 +90,6 @@ def pause(key: str, holder: str) -> None:
     )
 
 
-def is_paused(key: str) -> bool:
-    lock = read(f"lock#{key}")
-    return is_fresh(lock) and "failed" in lock
-
-
 def get_or_fetch(key: str, seconds: int, fetch: Callable[[], Any]) -> Any:
     """Return the saved value, or fetch and save it.
 
@@ -107,22 +102,32 @@ def get_or_fetch(key: str, seconds: int, fetch: Callable[[], Any]) -> Any:
         if is_fresh(item):
             count("cache_hit")
             return value_of(item)
-        if holder := take_lock(key):
-            break
+        try:
+            # look first, since failing to take a lock costs as much as a write
+            lock = read(f"lock#{key}")
+            if not is_fresh(lock) and (holder := take_lock(key)):
+                break
+        except DATABASE_ERRORS as error:
+            if not item:
+                raise
+            print(f"showing old data: {reason(error)}")
+            lock = None
         if item:
             count("cache_old")
             return value_of(item)
-        if is_paused(key):
+        if is_fresh(lock) and "failed" in lock:
             raise GitHubError("failed moments ago, not retrying yet")
         if time.monotonic() > deadline:
             raise StillFetching
         time.sleep(POLL_SECONDS)
 
     # another request may have finished between our read and taking the lock
-    item = read(key, consistent=True)
+    with carry_on():
+        item = read(key, consistent=True)
     if is_fresh(item):
         count("cache_hit")
-        release_lock(key, holder)
+        with carry_on():
+            release_lock(key, holder)
         return value_of(item)
 
     count("cache_miss")
@@ -132,19 +137,23 @@ def get_or_fetch(key: str, seconds: int, fetch: Callable[[], Any]) -> Any:
         spend_token()
         value = fetch()
     except UserNotFound:
-        save(key, None, NOT_FOUND_SECONDS)
-        release_lock(key, holder)
+        with carry_on():
+            save(key, None, NOT_FOUND_SECONDS)
+            release_lock(key, holder)
         raise
     except Exception as error:
-        if isinstance(error, GitHubPaused | TooManyRequests):
-            release_lock(key, holder)  # these already stop retries on their own
-        else:
-            pause(key, holder)
-        if item and isinstance(error, GitHubError | TooManyRequests):
-            print(f"showing old data: {type(error).__name__} {error}")
+        with carry_on():
+            if isinstance(error, GitHubPaused | TooManyRequests):
+                release_lock(key, holder)  # these already stop retries on their own
+            else:
+                pause(key, holder)
+        if item and isinstance(error, (GitHubError, TooManyRequests, *DATABASE_ERRORS)):
+            print(f"showing old data: {reason(error)}")
             count("cache_old")
             return value_of(item)
         raise
-    save(key, value, seconds)
-    release_lock(key, holder)
+    # if this fails the lock stays until it runs out, so github is not asked again straight away
+    with carry_on():
+        save(key, value, seconds)
+        release_lock(key, holder)
     return value
