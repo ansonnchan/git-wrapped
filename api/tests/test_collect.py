@@ -40,6 +40,7 @@ def periods(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
     asked: list[tuple[str, str]] = []
 
     def post(url: str, json: dict[str, Any], **kwargs: Any) -> httpx.Response:
+        assert kwargs["headers"]["Time-Zone"] == "UTC"  # the website counts days in utc too
         variables = json["variables"]
         asked.append((variables["from"], variables["to"]))
         people = [numbers[node_id] for node_id in variables["ids"]]

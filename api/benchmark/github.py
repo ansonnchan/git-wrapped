@@ -35,7 +35,10 @@ def query(text: str, **variables: Any) -> dict[str, Any]:
             response = httpx.post(
                 "https://api.github.com/graphql",
                 json={"query": text, "variables": variables},
-                headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"},
+                headers={
+                    "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+                    "Time-Zone": "UTC",  # same days as the website
+                },
                 timeout=30,
             )
         except httpx.ReadTimeout as error:
