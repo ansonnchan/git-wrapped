@@ -112,7 +112,10 @@ def test_partial_data_is_a_failure(fake_github: FakeGitHub) -> None:
     assert client.get("/users/someone/recap").status_code == 502
 
 
-@pytest.mark.parametrize("response", [httpx.Response(500), httpx.Response(502), httpx.Response(200, text="oops")])
+@pytest.mark.parametrize(
+    "response",
+    [httpx.Response(500), httpx.Response(502), httpx.Response(200, text="oops"), httpx.Response(200, json={"data": None})],
+)
 def test_github_failures(fake_github: FakeGitHub, response: httpx.Response) -> None:
     fake_github.reply = lambda sent: response
     assert client.get("/users/someone/recap").status_code == 502
@@ -218,6 +221,14 @@ def test_rate_limit_pauses_everyone(fake_github: FakeGitHub, response: httpx.Res
         assert client.get(f"/users/{name}/recap").status_code == 503
     assert len(fake_github.sent) == 1
     assert client.get("/users/saved/recap").json() == saved
+
+
+def test_the_log_says_when_our_token_is_rejected(
+    fake_github: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake_github.reply = lambda sent: httpx.Response(401)
+    client.get("/users/someone/recap")
+    assert "GITHUB_TOKEN" in capsys.readouterr().out
 
 
 def test_low_allowance_finishes_then_pauses(fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:

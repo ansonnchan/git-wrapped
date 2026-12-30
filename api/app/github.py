@@ -6,6 +6,7 @@ from typing import Any
 import httpx
 
 from app import quota
+from app.db import carry_on
 from app.log import count
 from app.recap import Period
 
@@ -96,7 +97,12 @@ def query_user(query: str, visitor_token: str | None = None, **variables: str) -
         # this is their own limit, so do not pause everyone else
         raise GitHubError(f"refused a visitor's token with status {response.status_code}")
     if not visitor_token and (seconds := quota.seconds_to_pause(refused, response.headers)):
-        quota.pause(seconds)
+        left = response.headers.get("x-ratelimit-remaining", "unknown")
+        print(f"pausing all GitHub requests for {seconds} seconds: status {response.status_code}, {left} points left")
+        if response.status_code == 401:
+            print("GitHub did not accept GITHUB_TOKEN. it may have expired")
+        with carry_on():
+            quota.pause(seconds)
     if refused:
         raise GitHubPaused(f"refused with status {response.status_code}")
     if response.status_code != 200 or not body:
@@ -108,7 +114,7 @@ def query_user(query: str, visitor_token: str | None = None, **variables: str) -
         if types == ["NOT_FOUND"]:
             raise UserNotFound
         raise GitHubError(f"GraphQL errors: {types}")
-    if not (user := body["data"]["user"]):
+    if not (user := (body.get("data") or {}).get("user")):
         raise GitHubError("no user in the response")
     return user
 
