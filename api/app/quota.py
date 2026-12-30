@@ -2,7 +2,7 @@ import time
 from collections.abc import Mapping
 from typing import Any
 
-from app.db import is_fresh, read, table
+from app.db import is_fresh, read, table, write_if
 
 PAUSE_KEY = "github-pause"
 # stop a little early, since several requests can be running at once
@@ -14,9 +14,14 @@ def is_paused() -> bool:
 
 
 def pause(seconds: int) -> None:
-    print(f"pausing all GitHub requests for {seconds} seconds")
     expires_at = int(time.time()) + seconds
-    table().put_item(Item={"key": PAUSE_KEY, "expires_at": expires_at, "delete_at": expires_at})
+    write_if(
+        table().put_item,
+        Item={"key": PAUSE_KEY, "expires_at": expires_at, "delete_at": expires_at},
+        # another request may have been told to wait longer
+        ConditionExpression="attribute_not_exists(expires_at) OR expires_at < :new",
+        ExpressionAttributeValues={":new": expires_at},
+    )
 
 
 def is_refused(status: int, errors: list[dict[str, Any]]) -> bool:

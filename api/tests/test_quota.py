@@ -2,6 +2,8 @@ import time
 
 import pytest
 
+from app import quota
+from app.db import read
 from app.quota import seconds_to_pause
 
 
@@ -23,3 +25,10 @@ def test_seconds_to_pause(
 ) -> None:
     monkeypatch.setattr(time, "time", lambda: 1000)
     assert seconds_to_pause(refused, headers) == expected
+
+
+def test_a_short_pause_does_not_replace_a_longer_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(time, "time", lambda: 1000)
+    for seconds in (300, 1800, 60):
+        quota.pause(seconds)
+    assert read(quota.PAUSE_KEY)["expires_at"] == 2800
