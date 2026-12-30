@@ -88,7 +88,10 @@ def query_user(query: str, visitor_token: str | None = None, **variables: str) -
         response = httpx.post(
             "https://api.github.com/graphql",
             json={"query": query, "variables": variables},
-            headers={"Authorization": f"Bearer {visitor_token or os.environ['GITHUB_TOKEN']}"},
+            headers={
+                "Authorization": f"Bearer {visitor_token or os.environ['GITHUB_TOKEN']}",
+                "Time-Zone": "UTC",  # without this, github groups days by US time
+            },
             timeout=12,  # github gives up on a query after 10
         )
     except httpx.HTTPError as error:

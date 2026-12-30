@@ -25,6 +25,7 @@ class FakeGitHub:
     def __init__(self) -> None:
         self.sent: list[dict[str, Any]] = []
         self.tokens: list[str] = []
+        self.time_zones: list[str | None] = []
         self.current = threading.local()  # two requests can run at once
         self.reply: Callable[[dict[str, Any]], httpx.Response] = lambda sent: httpx.Response(500)
 
@@ -32,6 +33,7 @@ class FakeGitHub:
         self.sent.append(json)
         self.current.token = kwargs["headers"]["Authorization"].removeprefix("Bearer ")
         self.tokens.append(self.current.token)
+        self.time_zones.append(kwargs["headers"].get("Time-Zone"))
         response = self.reply(json)
         response.request = httpx.Request("POST", url)
         return response
@@ -74,6 +76,7 @@ def test_recap(fake_github: FakeGitHub) -> None:
         "previousFrom": "2026-11-01T00:00:00Z",
         "previousTo": "2026-11-26T23:59:59Z",
     }
+    assert set(fake_github.time_zones) == {"UTC"}
 
 
 @pytest.mark.parametrize(("today", "start"), [("2027-11-30", "2026-01-01"), ("2027-12-01", "2027-01-01")])

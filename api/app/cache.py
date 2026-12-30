@@ -13,8 +13,8 @@ from app.limits import TooManyRequests, spend_token
 from app.log import count
 from app.recap import Period
 
-# change this when the saved format changes, so old records are ignored
-VERSION = "v3"
+# change this when the saved format or numbers change, so old records are ignored
+VERSION = "v4"
 
 HOUR = 60 * 60
 DAY = 24 * HOUR
