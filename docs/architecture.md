@@ -34,7 +34,7 @@ find people (own computer) --> SQS --> crawler Lambda --> GitHub GraphQL
 
 Terraform creates the table, the API's access to it and a budget alert. GitHub Actions runs the tests, and Vercel deploys.
 
-**Costs are capped by design**, so a forgotten site cannot run up a bill. Too much traffic gets errors: Vercel's free plan pauses, and DynamoDB refuses requests over its fixed rate. A saved recap is about 20 KB, so that allows roughly one new recap a second for long stretches, and more in short bursts.
+**Costs are capped by design**, so a forgotten site cannot run up a bill. Too much traffic gets errors: Vercel's free plan pauses, and DynamoDB refuses requests over its fixed rate. A new recap costs about 11 writes, because saved recaps are compressed, so that allows roughly two a second for long stretches, and more in short bursts.
 
 **No permanent AWS key.** Vercel gives each request a short-lived token ([OIDC](https://vercel.com/docs/oidc)), which the API swaps for temporary access to the one table. AWS only accepts it from the live version of the `git-wrapped-api` project. The API reads the token only after checking the shared secret.
 
@@ -75,7 +75,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 - **Coalescing:** a conditional write takes the fetch lock, so simultaneous requests for one recap cause a single GitHub fetch.
 - **Fallback:** show stale data if GitHub fails, and wait 30 seconds before trying that recap again. Expired data is kept for 7 more days for this, and each recap says when it was last updated. Remember unknown usernames for 10 minutes.
 - **While refreshing:** if an expired recap is already being fetched, show the old one instead of making others wait.
-- **Database down:** return an error instead of calling GitHub directly, since the cache and lock are what protect GitHub's limits.
+- **Database down:** return an error instead of calling GitHub directly, since the cache and lock are what protect GitHub's limits. If it only refuses writes, still show saved recaps, old ones and any that GitHub just sent.
 - **Quota pause:** stop new fetches for everyone when GitHub refuses a request or fewer than 100 points are left. Wait as long as GitHub says, or at least a minute. Cached recaps keep working.
 - **Visitor limits:** each visitor gets 30 new fetches, refilled at one a minute. A first look at someone takes up to 3. Cached recaps are free. Visitors are told apart by IP address, so people on one shared network share an allowance.
 - **Logs:** one line per request with the route, status, time, cache result and GitHub calls, but no usernames or addresses.

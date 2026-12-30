@@ -19,9 +19,9 @@ You need a free [Vercel](https://vercel.com) account, an AWS account with `aws l
    | `AWS_ROLE_ARN` | The `role_arn` from step 2 |
 
 4. **Register a second GitHub OAuth app** for the live address, with `https://<website address>/auth/callback` as its callback. Keep the local one separate.
-5. **Create the website project** from the same repo, with the root directory `web`. Add the values in `web/.env.example`: `API_URL` is the API project's address, and `API_SECRET` is the same as in step 3.
+5. **Create the website project** from the same repo, with the root directory `web`. Add the values in `web/.env.example`, for Production only: `API_URL` is the API project's address, and `API_SECRET` is the same as in step 3.
 6. **Check it:** open the website, look up a name twice (the second time should be quick), then sign in.
 
-If every recap fails, look at the API project's logs. `DynamoDB failed` usually means the project name, team name or role does not match.
+If every recap fails, look at the API project's logs. `DynamoDB failed` is followed by the reason: `AccessDenied` usually means the project name, team name or role does not match, and `ProvisionedThroughputExceededException` means too many visitors at once. `GitHub did not accept GITHUB_TOKEN` means it needs replacing.
 
 To take it down, delete both Vercel projects and run `terraform destroy` in `infra`.
