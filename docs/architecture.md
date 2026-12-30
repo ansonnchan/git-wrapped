@@ -120,4 +120,3 @@ Active means at least one contribution a month so far, so 12 for a whole year, n
 - Read public data with a GitHub token that has no scopes, so it cannot see private repos.
 - Accept requests only from our website, using a shared secret. This also makes the visitor address it sends trustworthy.
 - Validate usernames and pass them as GraphQL variables.
-- Let people remove their cached recap and opt out of the benchmark.
