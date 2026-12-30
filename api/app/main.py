@@ -23,7 +23,9 @@ Username = Annotated[str, Path(pattern=r"^[A-Za-z0-9-]{1,39}$")]
 @app.middleware("http")
 async def handle_request(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
     # only our website may call the api, which also means its x-visitor-ip can be trusted
-    secret = os.environ["API_SECRET"]  # empty when running locally
+    secret = os.environ["API_SECRET"]
+    if not secret and "AWS_ROLE_ARN" in os.environ:
+        raise RuntimeError("API_SECRET can only be empty when running locally")
     if secret and not hmac.compare_digest(request.headers.get("x-api-secret", "").encode(), secret.encode()):
         return JSONResponse({"detail": "forbidden"}, 403)
 

@@ -283,6 +283,13 @@ def test_only_our_website_can_call_the_api(fake_github: FakeGitHub, monkeypatch:
     assert client.get("/users/someone/recap", headers={"X-API-Secret": "right"}).status_code == 200
 
 
+def test_the_secret_cannot_be_empty_online(fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AWS_ROLE_ARN", "arn:aws:iam::123456789012:role/git-wrapped-api")
+    with pytest.raises(RuntimeError, match="API_SECRET"):
+        client.get("/users/someone/recap")
+    assert fake_github.sent == []
+
+
 def test_log_line_has_no_username(fake_github: FakeGitHub, capsys: pytest.CaptureFixture[str]) -> None:
     fake_github.reply = recap_reply
     client.get("/users/someone/recap")
