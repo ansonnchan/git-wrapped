@@ -6,6 +6,8 @@
 
 Your year in code, wrapped. Enter a GitHub username and get a recap. No account needed.
 
+**[my-git-wrapped.vercel.app](https://my-git-wrapped.vercel.app)**
+
 **Start date:** December 25, 2026 · **End date:** TBD
 
 </div>
@@ -36,11 +38,13 @@ I couldn't find an official one from GitHub, so I'm making my own.
 - **Website:** Next.js, TypeScript and plain CSS
 - **API:** Python and FastAPI, using GitHub's GraphQL API, with Redis for caching
 - **Benchmark:** a one-off crawl on AWS Lambda, SQS and S3
-- **Hosting (planned):** Vercel for the website and API, Upstash for Redis
+- **Hosting:** Vercel for the website and API, Upstash for Redis
 
 ## How to use
 
-The website isn't live yet, but you can run it on your computer. You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org) 24 or newer and a classic GitHub token with no scopes. Copy `.env.example` to `.env`, add your token, then start the API:
+Open [my-git-wrapped.vercel.app](https://my-git-wrapped.vercel.app) and enter a username.
+
+To run it on your computer, you need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org) 24 or newer and a classic GitHub token with no scopes. Copy `.env.example` to `.env`, add your token, then start the API:
 
 ```bash
 cd api
