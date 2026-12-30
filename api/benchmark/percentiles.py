@@ -69,4 +69,6 @@ if __name__ == "__main__":
         sys.exit("nobody has been collected yet")
     results = work_out(everyone)
     FILE.write_text(json.dumps(results, separators=(",", ":")) + "\n")
+    failed = database.execute("SELECT COUNT(*) FROM years WHERE status = 'Failed'").fetchone()[0]
+    print(f"{failed:,} people failed, often the busiest, and are left out")
     print(f"ranked {results['days'][-1]['people']:,} active people of {len(everyone):,}, up to {results['end']}")
