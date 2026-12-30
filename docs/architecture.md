@@ -11,7 +11,7 @@ Browser
 Next.js on Vercel ---- demo mode ----> saved example recaps (JSON)
    |
    v
-FastAPI on Vercel --------> DynamoDB on AWS (cache, limits)
+FastAPI on Vercel --------> Redis on Upstash (cache, limits)
    |-- on cache miss -----> GitHub GraphQL
 
 Benchmark (run once)
@@ -27,16 +27,16 @@ find people (own computer) --> SQS --> crawler Lambda --> GitHub GraphQL
 | Website | Next.js, TypeScript, Vercel | Free, and pauses instead of charging when it gets too much traffic |
 | API | Python, FastAPI, Vercel | Same, as a second Vercel project from the `api` folder |
 | Benchmark crawler | Python, AWS Lambda | Runs once, then is deleted. Shares code with the API |
-| Database | DynamoDB | Mostly key lookups; has atomic updates and automatic expiry. A fixed 25 reads and 25 writes a second stays in the always free allowance |
+| Database | Redis, Upstash's free plan | Only short-lived records looked up by key; has locks and automatic expiry. Needs no AWS account, so the site does not depend on one |
 | Crawl jobs | SQS | Hours of work do not fit in one 15 minute Lambda run; has retries and a dead-letter queue |
 | Raw benchmark data | S3, then SQLite on one computer | Small, and only needed until the percentiles are worked out |
-| Infrastructure | Terraform and GitHub Actions | Repeatable setup and deploys |
+| Tests and deploys | GitHub Actions and Vercel | Terraform is only for the benchmark crawl |
 
-Terraform creates the table, the API's access to it and a budget alert. GitHub Actions runs the tests, and Vercel deploys.
+GitHub Actions runs the tests, and Vercel deploys.
 
-**Costs are capped by design**, so a forgotten site cannot run up a bill. Too much traffic gets errors: Vercel's free plan pauses, and DynamoDB refuses requests over its fixed rate. A new recap costs about 11 writes, because saved recaps are compressed, so that allows roughly two a second for long stretches, and more in short bursts.
+**Costs are capped by design**, so a forgotten site cannot run up a bill. Too much traffic gets errors: Vercel's free plan pauses, and Upstash refuses requests over [500,000 commands a month](https://upstash.com/docs/redis/overall/billing). In a local test, a saved recap took 2 commands and a new one 14.
 
-**No permanent AWS key.** Vercel gives each request a short-lived token ([OIDC](https://vercel.com/docs/oidc)), which the API swaps for temporary access to the one table. AWS only accepts it from the live version of the `git-wrapped-api` project. The API reads the token only after checking the shared secret.
+**Quiet months.** Upstash [deletes a free database](https://upstash.com/docs/redis/help/faq) after about 30 days without requests, so a weekly Vercel cron job calls `/keep-alive`. Losing the database would only lose the cache, but the site needs a new one to work again.
 
 The browser only talks to Next.js, which forwards requests to the API. This keeps sign-in cookies on one domain. Next.js reads the API's address and secret from `API_URL` and `API_SECRET`, and takes the visitor's address from `X-Forwarded-For`, which [Vercel overwrites](https://vercel.com/docs/headers/request-headers) so it can't be faked.
 
@@ -61,7 +61,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 
 ## Data and caching
 
-| DynamoDB record | Key | Contents |
+| Redis record | Key | Contents |
 | --- | --- | --- |
 | Recap cache | GitHub ID, period, start date | Stats, personality, expiry |
 | Username lookup | Lowercase username | GitHub ID, avatar, years to show, expiry |
@@ -70,9 +70,9 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 | Visitor limits | Hashed IP address | When their allowance is full again |
 | Visitor | Random anonymous ID | First seen date, used to count people |
 
-- **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. A period keeps the 1 hour expiry until 2 days after it ends, so late contributions are not missed for a month. An expired recap is fetched from GitHub again. DynamoDB deletes old items late, so check the expiry time on every read. Username lookups last 1 day, so a renamed account or a new year shows up quickly.
+- **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. A period keeps the 1 hour expiry until 2 days after it ends, so late contributions are not missed for a month. An expired recap is fetched from GitHub again. Username lookups last 1 day, so a renamed account or a new year shows up quickly.
 - **Personality and rankings:** worked out when a recap is fetched and saved with it. After changing a cutoff or `rankings.json`, raise `VERSION` in `api/app/cache.py`, or saved recaps keep the old result.
-- **Coalescing:** a conditional write takes the fetch lock, so simultaneous requests for one recap cause a single GitHub fetch.
+- **Coalescing:** only one request can take the fetch lock, so simultaneous requests for one recap cause a single GitHub fetch.
 - **Fallback:** show stale data if GitHub fails, and wait 30 seconds before trying that recap again. Expired data is kept for 7 more days for this, and each recap says when it was last updated. Remember unknown usernames for 10 minutes.
 - **While refreshing:** if an expired recap is already being fetched, show the old one instead of making others wait.
 - **Database down:** return an error instead of calling GitHub directly, since the cache and lock are what protect GitHub's limits. If it only refuses writes, still show saved recaps, old ones and any that GitHub just sent.
@@ -96,7 +96,7 @@ Active means at least one contribution a month so far, so 12 for a whole year, n
 - **Failures:** a batch that is too heavy is split in half. Someone who still fails is recorded, since quietly losing very busy people would skew the rankings. SQS tries a batch twice, then sets it aside.
 - **Cost:** at most two tries of 5 minutes for 2,500 batches, which stays inside Lambda's free allowance. A budget also cuts off the crawler's permissions at $1, but cost numbers can be many hours late.
 - **Privacy:** only account numbers and counts are kept, never usernames. The raw data stays out of the repo.
-- `infra/crawl` is separate from the live site's Terraform, so it can be destroyed after the crawl.
+- `infra/crawl` is only for the crawl, so it can be destroyed afterwards.
 
 ## Sign-in
 

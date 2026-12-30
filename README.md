@@ -34,9 +34,9 @@ I couldn't find an official one from GitHub, so I'm making my own.
 ## Tech stack
 
 - **Website:** Next.js, TypeScript and plain CSS
-- **API:** Python and FastAPI, using GitHub's GraphQL API, with DynamoDB for caching
+- **API:** Python and FastAPI, using GitHub's GraphQL API, with Redis for caching
 - **Benchmark:** a one-off crawl on AWS Lambda, SQS and S3
-- **Hosting (planned):** Vercel for the website and API, DynamoDB on AWS, set up with Terraform
+- **Hosting (planned):** Vercel for the website and API, Upstash for Redis
 
 ## How to use
 
@@ -55,7 +55,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000> and enter a username. The cache runs in memory, so you don't need an AWS account.
+Open <http://localhost:3000> and enter a username. The cache runs in memory, so you don't need a database.
 
 Signing in is optional. To turn it on, [register an OAuth app](https://github.com/settings/applications/new) with `http://localhost:3000/auth/callback` as its redirect URI, copy `web/.env.example` to `web/.env.local` and fill in the last three values.
 
