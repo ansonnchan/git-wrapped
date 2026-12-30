@@ -54,7 +54,8 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 - Joining GitHub adds 1 to the calendar on that day. We count it, like the profile page does, but a year with nothing else is still empty. Leave it out when deciding who is active for the benchmark.
 - Commits by repository cover at most 100 repos, so breakdowns for very busy accounts can be incomplete.
 - Commit timezones vary, so weekend labels are approximate.
-- Totals can be slightly below GitHub's profile page: 0 to 1.4% on six accounts checked, never above. The API counts each reviewed pull request once, even if it was reviewed on several days, and appears to skip comments on the user's own pull requests. The page counts both. Asking month by month gives the same totals.
+- Calendar days follow US time unless the request has a `Time-Zone: UTC` header, so the API sends it. The benchmark must too, or streak and active day rankings will not match. Without it, one account's longest streak was 48 instead of the 82 on its profile page.
+- Totals can be slightly below GitHub's profile page: 0 to 1.4% on the accounts checked, never above. The missing part is reviews: the API leaves out some on the user's own pull requests, and some repeat reviews. We leave it, because adding the first kind takes about 4 to 20 more requests per recap and closes only about half the gap, and the page's rule for the second is unknown.
 - Pull request outcomes, reviews and stars cover the latest 100 of each, and have their own route because they are slower. The website does not use it. Dismissed reviews no longer show their original verdict.
 - Pull requests by repository also cover at most 100 repos, so the count behind Good Samaritan can be low for very busy accounts. Asking for them added up to about 1.5 seconds for the busiest account tested.
 - Languages use each repo's percentage breakdown, weighted by the user's commits there. This describes the repos, not the lines the user wrote.
