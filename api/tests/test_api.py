@@ -1,6 +1,7 @@
 import json
 import threading
 import time
+import zlib
 from collections.abc import Callable
 from datetime import date
 from typing import Any
@@ -339,8 +340,10 @@ def test_signing_in_adds_private_work_without_saving_it(fake_github: FakeGitHub)
     others = client.get("/users/someone/recap?year=2026").json()
     assert others["includes_private"] is False
     assert (others["totals"]["contributions"], others["totals"]["private"]) == (30, 0)
-    items = str(boto3.resource("dynamodb").Table(TABLE).scan()["Items"])
-    assert "enigma" not in items and "'visitor'" not in items
+    items = boto3.resource("dynamodb").Table(TABLE).scan()["Items"]
+    saved = str(items) + str([zlib.decompress(item["value"].value) for item in items if "value" in item])
+    assert "Someone" in saved
+    assert "enigma" not in saved and "'visitor'" not in saved
     assert len(fake_github.sent) == 3
 
     # it is fetched again every time

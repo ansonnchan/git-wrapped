@@ -1,5 +1,6 @@
 import json
 import time
+import zlib
 from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any
@@ -13,7 +14,7 @@ from app.log import count
 from app.recap import Period
 
 # change this when the saved format or numbers change, so old records are ignored
-VERSION = "v4"
+VERSION = "v5"
 
 HOUR = 60 * 60
 DAY = 24 * HOUR
@@ -36,7 +37,7 @@ def lifetime(period: Period, today: date) -> int:
 
 
 def value_of(item: dict[str, Any]) -> Any:
-    value = json.loads(item["value"])
+    value = json.loads(zlib.decompress(item["value"].value))
     if value is None:
         raise UserNotFound
     return value
@@ -47,7 +48,8 @@ def save(key: str, value: Any, seconds: int) -> None:
     table().put_item(
         Item={
             "key": key,
-            "value": json.dumps(value, separators=(",", ":")),
+            # writes are charged by size, and this makes a recap several times smaller
+            "value": zlib.compress(json.dumps(value, separators=(",", ":")).encode()),
             "expires_at": expires_at,
             # keep it past expiry, in case github is down
             "delete_at": expires_at + 7 * DAY,
