@@ -1,9 +1,8 @@
-"""Load test the API on this computer. GitHub and DynamoDB are both fake, so it costs nothing."""
+"""Load test the API on this computer. GitHub and Redis are both fake, so it costs nothing."""
 
 import contextlib
 import io
 import json
-import logging
 import os
 import threading
 import time
@@ -15,12 +14,11 @@ from typing import Any
 
 import httpx
 import uvicorn
-from moto.dynamodb.models import DynamoDBBackend
-from moto.server import ThreadedMotoServer
+from redis import Redis
 
-from app import github
+from app import db, github
 from app.main import app
-from local import LOCAL_ENV, create_table
+from local import start_redis
 from tests.test_recap import make_collection, make_days
 
 GITHUB_SECONDS = 1.5  # real recaps took 0.5 to 4.5
@@ -42,26 +40,24 @@ class FakeGitHub:
         return httpx.Response(200, json={"data": {"user": user}})
 
 
-write_units = 0
+redis_commands = 0
 
 
-def count_writes() -> None:
-    """Add up roughly what real DynamoDB would charge: one unit per KB. The live table allows 25 a second."""
-    lock = threading.RLock()  # real dynamodb checks and writes in one step, but the fake one does not
-    for name in ("put_item", "update_item", "delete_item"):
-        write = getattr(DynamoDBBackend, name)
+class CountedRedis(Redis):
+    """Upstash's free plan allows 500,000 commands a month."""
 
-        def counted(*args: Any, write: Any = write, **kwargs: Any) -> Any:
-            global write_units
-            with lock:
-                write_units += len(str((args[1:], kwargs))) // 1024 + 1
-                return write(*args, **kwargs)
+    def execute_command(self, *args: Any, **options: Any) -> Any:
+        global redis_commands
+        with counting:
+            redis_commands += 1
+        return super().execute_command(*args, **options)
 
-        setattr(DynamoDBBackend, name, counted)
+
+counting = threading.Lock()
 
 
 def run(name: str, paths: list[str], at_once: int, one_visitor: bool = False, signed_in: bool = False) -> None:
-    units_before = write_units
+    commands_before = redis_commands
 
     def visit(numbered: tuple[int, str]) -> tuple[int, float]:
         number, path = numbered
@@ -82,15 +78,13 @@ def run(name: str, paths: list[str], at_once: int, one_visitor: bool = False, si
     times = quantiles([ms for _, ms in results], n=20)
     print(f"\n{name}: {len(paths)} requests, {at_once} at once, {seconds:.1f}s")
     print(f"  p50 {times[9]:.0f} ms, p95 {times[18]:.0f} ms, statuses {dict(Counter(status for status, _ in results))}")
-    print(f"  GitHub calls {sum(line.get('github_calls', 0) for line in logs)}, write units {write_units - units_before}")
+    print(f"  GitHub calls {sum(line.get('github_calls', 0) for line in logs)}, Redis commands {redis_commands - commands_before}")
 
 
 if __name__ == "__main__":
-    os.environ |= {**LOCAL_ENV, "GITHUB_TOKEN": "fake", "AWS_ENDPOINT_URL_DYNAMODB": "http://127.0.0.1:5002"}
-    logging.getLogger("werkzeug").setLevel(logging.ERROR)
-    ThreadedMotoServer(ip_address="127.0.0.1", port=5002, verbose=False).start()
-    create_table()
-    count_writes()
+    start_redis(5002)
+    os.environ["GITHUB_TOKEN"] = "fake"
+    db.Redis = CountedRedis  # type: ignore[misc]
     github.httpx = FakeGitHub  # type: ignore[assignment]
 
     server = uvicorn.Server(uvicorn.Config(app, port=8001, log_level="error"))

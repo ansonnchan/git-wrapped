@@ -8,9 +8,9 @@ from contextvars import copy_context
 from datetime import UTC, date, datetime
 from typing import Annotated, Any
 
-from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import Depends, FastAPI, Header, HTTPException, Path, Request, Response
 from fastapi.responses import JSONResponse
+from redis import RedisError
 
 from app import cache, db, github, limits, log
 from app.recap import Period, build_recap, get_period
@@ -24,12 +24,13 @@ Username = Annotated[str, Path(pattern=r"^[A-Za-z0-9-]{1,39}$")]
 async def handle_request(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
     # only our website may call the api, which also means its x-visitor-ip can be trusted
     secret = os.environ["API_SECRET"]
-    if not secret and "AWS_ROLE_ARN" in os.environ:
+    if not secret and "127.0.0.1" not in os.environ["REDIS_URL"]:
         raise RuntimeError("API_SECRET can only be empty when running locally")
-    if secret and not hmac.compare_digest(request.headers.get("x-api-secret", "").encode(), secret.encode()):
+    # vercel's weekly job sends the secret in its own header
+    sent = request.headers.get("x-api-secret") or request.headers.get("authorization", "").removeprefix("Bearer ")
+    if secret and not hmac.compare_digest(sent.encode(), secret.encode()):
         return JSONResponse({"detail": "forbidden"}, 403)
 
-    db.vercel_token = request.headers.get("x-vercel-oidc-token", "")
     address = request.headers.get("x-visitor-ip") or (request.client.host if request.client else "")
     limits.visitor.set(limits.visitor_key(address))
     counts: dict[str, int] = {}
@@ -100,10 +101,9 @@ def still_fetching(request: Request, error: cache.StillFetching) -> JSONResponse
 
 
 # without the database there is no lock or cache, so do not fall back to calling github directly
-@app.exception_handler(BotoCoreError)
-@app.exception_handler(ClientError)
-def database_failed(request: Request, error: Exception) -> JSONResponse:
-    print(f"DynamoDB failed: {db.reason(error)}")
+@app.exception_handler(RedisError)
+def database_failed(request: Request, error: RedisError) -> JSONResponse:
+    print(f"Redis failed: {db.reason(error)}")
     return JSONResponse({"detail": "something went wrong, try again soon"}, 503, {"Retry-After": "5"})
 
 
@@ -113,6 +113,13 @@ def now() -> str:
 
 def get_user(username: str) -> dict[str, Any]:
     return cache.get_or_fetch(f"user#{username.lower()}", cache.DAY, lambda: github.fetch_user(username))
+
+
+# upstash deletes a free database after about 30 days without requests, so vercel.json calls this every week
+@app.get("/keep-alive")
+def keep_alive() -> str:
+    db.database().set("keep-alive", now())
+    return "ok"
 
 
 @app.get("/users/{username}/recap")
@@ -145,7 +152,7 @@ def recap(
         public = get_public()
     try:
         data = waiting.result()
-    except (github.GitHubError, github.UserNotFound, limits.TooManyRequests, *db.DATABASE_ERRORS) as error:
+    except (github.GitHubError, github.UserNotFound, limits.TooManyRequests, RedisError) as error:
         # the public recap is still fine, so show that
         print(f"private recap failed: {db.reason(error)}")
         return {"user": user, "includes_private": False, "private_failed": True, **public}

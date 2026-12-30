@@ -7,6 +7,7 @@ from typing import Any
 import boto3
 import httpx
 import pytest
+from moto import mock_aws
 
 from benchmark import collect, find, github, pipeline
 
@@ -101,10 +102,12 @@ def test_collects_here_without_repeats(periods: list[tuple[str, str]], database:
     assert len(periods) == asked
 
 
+@mock_aws
 def test_goes_through_aws_and_back(
     monkeypatch: pytest.MonkeyPatch, periods: list[tuple[str, str]], database: sqlite3.Connection
 ) -> None:
     monkeypatch.setenv("BUCKET", "results")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
     sqs, s3 = boto3.client("sqs"), boto3.client("s3")
     s3.create_bucket(Bucket="results")
     queue = sqs.create_queue(QueueName="crawl.fifo", Attributes={"FifoQueue": "true"})["QueueUrl"]

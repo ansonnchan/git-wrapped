@@ -6,16 +6,14 @@ from collections.abc import Callable
 from datetime import date
 from typing import Any
 
-import boto3
+import fakeredis
 import httpx
 import pytest
-from botocore.exceptions import ClientError
 from fastapi.testclient import TestClient
-from moto.sts.models import STSBackend
+from redis import ResponseError
 
 from app import cache, db, limits, rankings
 from app.main import app, get_today
-from local import TABLE
 from tests.test_recap import make_collection, make_days
 
 client = TestClient(app)
@@ -150,14 +148,16 @@ def test_failures_are_not_cached(fake_github: FakeGitHub, monkeypatch: pytest.Mo
     assert client.get("/users/someone/recap").status_code == 200
 
 
-def test_database_failure_does_not_reach_github(fake_github: FakeGitHub) -> None:
-    boto3.client("dynamodb").delete_table(TableName=TABLE)
+def test_database_failure_does_not_reach_github(
+    fake_github: FakeGitHub, fake_redis: fakeredis.FakeServer
+) -> None:
+    fake_redis.connected = False
     assert client.get("/users/someone/recap").status_code == 503
     assert fake_github.sent == []
 
 
 def refuse(*args: Any, **kwargs: Any) -> None:
-    raise ClientError({"Error": {"Code": "ProvisionedThroughputExceededException"}}, "PutItem")
+    raise ResponseError("max requests limit exceeded")
 
 
 def test_a_recap_we_cannot_save_is_still_shown(fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -172,7 +172,7 @@ def test_a_recap_we_cannot_save_is_still_shown(fake_github: FakeGitHub, monkeypa
     assert len(fake_github.sent) == 1
 
 
-@pytest.mark.parametrize("write", ["put_item", "update_item"])
+@pytest.mark.parametrize("write", ["set", "eval"])
 def test_old_recap_is_shown_when_the_database_refuses_writes(
     fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], write: str
 ) -> None:
@@ -181,11 +181,10 @@ def test_old_recap_is_shown_when_the_database_refuses_writes(
     fake_github.sent.clear()
     later = time.time() + 2 * cache.HOUR
     monkeypatch.setattr(time, "time", lambda: later)
-    monkeypatch.setattr(db.table(), write, refuse)
+    monkeypatch.setattr(db.database(), write, refuse)
     assert client.get("/users/someone/recap").json() == first
     assert fake_github.sent == []
-    # the log says why, so too much traffic does not look like a wrong permission
-    assert "ProvisionedThroughputExceededException" in capsys.readouterr().out
+    assert "max requests limit exceeded" in capsys.readouterr().out
     assert client.get("/users/new/recap").status_code == 503
     assert fake_github.sent == []
 
@@ -247,7 +246,7 @@ def test_low_allowance_finishes_then_pauses(fake_github: FakeGitHub, monkeypatch
     assert client.get("/users/other/recap").status_code == 503
 
     fake_github.reply = recap_reply
-    monkeypatch.setattr(time, "time", lambda: now + 1800)
+    monkeypatch.setattr(time, "time", lambda: now + 1801)
     assert client.get("/users/other/recap").status_code == 200
 
 
@@ -283,8 +282,16 @@ def test_only_our_website_can_call_the_api(fake_github: FakeGitHub, monkeypatch:
     assert client.get("/users/someone/recap", headers={"X-API-Secret": "right"}).status_code == 200
 
 
+def test_the_weekly_job_uses_the_database(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("API_SECRET", "right")
+    assert client.get("/keep-alive", headers={"Authorization": "Bearer wrong"}).status_code == 403
+    assert not db.database().exists("keep-alive")
+    assert client.get("/keep-alive", headers={"Authorization": "Bearer right"}).status_code == 200
+    assert db.database().exists("keep-alive")
+
+
 def test_the_secret_cannot_be_empty_online(fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("AWS_ROLE_ARN", "arn:aws:iam::123456789012:role/git-wrapped-api")
+    monkeypatch.setenv("REDIS_URL", "rediss://somewhere.upstash.io")
     with pytest.raises(RuntimeError, match="API_SECRET"):
         client.get("/users/someone/recap")
     assert fake_github.sent == []
@@ -300,32 +307,6 @@ def test_log_line_has_no_username(fake_github: FakeGitHub, capsys: pytest.Captur
     assert first["route"] == "/users/{username}/recap"
     assert (first["cache_miss"], first["github_calls"]) == (2, 2)
     assert (second["cache_hit"], "github_calls" in second) == (2, False)
-
-
-def test_on_vercel_the_database_needs_its_token(fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch) -> None:
-    role = "arn:aws:iam::123456789012:role/git-wrapped-api"
-    monkeypatch.setenv("AWS_ROLE_ARN", role)
-    monkeypatch.setenv("API_SECRET", "right")
-    fake_github.reply = recap_reply
-    db.table.cache_clear()
-    swapped: list[tuple[str, str]] = []
-    swap = STSBackend.assume_role_with_web_identity
-
-    def spy(self: STSBackend, **kwargs: Any) -> Any:
-        swapped.append((kwargs["role_arn"], db.vercel_token))
-        return swap(self, **kwargs)
-
-    monkeypatch.setattr(STSBackend, "assume_role_with_web_identity", spy)
-    url = "/users/someone/recap?year=2026"
-    # a stranger's token is never looked at
-    assert client.get(url, headers={"X-Vercel-OIDC-Token": "stranger"}).status_code == 403
-    assert client.get(url, headers={"X-API-Secret": "right"}).status_code == 503
-    assert fake_github.sent == [] and swapped == []
-
-    headers = {"X-API-Secret": "right", "X-Vercel-OIDC-Token": "from-vercel"}
-    assert client.get(url, headers=headers).status_code == 200
-    assert client.get(url, headers=headers).status_code == 200
-    assert swapped == [(role, "from-vercel")]  # the access is reused until it runs out
 
 
 SIGNED_IN = {"X-GitHub-Token": "visitor"}
@@ -358,8 +339,10 @@ def test_signing_in_adds_private_work_without_saving_it(fake_github: FakeGitHub)
     others = client.get("/users/someone/recap?year=2026").json()
     assert others["includes_private"] is False
     assert (others["totals"]["contributions"], others["totals"]["private"]) == (30, 0)
-    items = boto3.resource("dynamodb").Table(TABLE).scan()["Items"]
-    saved = str(items) + str([zlib.decompress(item["value"].value) for item in items if "value" in item])
+    redis = db.database()
+    items = {key: redis.get(key) for key in redis.keys()}
+    saved = str(items) + str([zlib.decompress(item) for key, item in items.items() if key.startswith(b"v")
+                              and not key.startswith(b"visitor")])
     assert "Someone" in saved
     assert "enigma" not in saved and "'visitor'" not in saved
     assert len(fake_github.sent) == 3
@@ -411,7 +394,7 @@ def test_signed_in_visitors_see_the_public_recap_when_the_database_refuses_write
 ) -> None:
     fake_github.reply = private_reply(fake_github)
     client.get("/users/someone/recap?year=2026")
-    monkeypatch.setattr(db.table(), "update_item", refuse)
+    monkeypatch.setattr(db.database(), "eval", refuse)
     body = client.get("/users/someone/recap?year=2026", headers=SIGNED_IN).json()
     assert (body["includes_private"], body["private_failed"], body["totals"]["contributions"]) == (False, True, 30)
 

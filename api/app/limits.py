@@ -4,7 +4,7 @@ import os
 import time
 from contextvars import ContextVar
 
-from app.db import table, write_if
+from app.db import database
 
 # each new fetch costs a token, and saved recaps are free
 BURST = 30
@@ -29,32 +29,20 @@ def visitor_key(ip: str) -> str:
     return hashlib.sha256(f"{os.environ['API_SECRET']}{ip}".encode()).hexdigest()
 
 
-def spend_token() -> None:
-    """A token bucket stored as one number: the time it will be full again.
+# a token bucket stored as one number: the time it will be full again. spending moves that time later, and
+# the bucket is empty when it is too far away. redis runs this in one step, so nobody can overspend
+SPEND = """
+local now, furthest, cost = tonumber(ARGV[1]), tonumber(ARGV[2]), tonumber(ARGV[3])
+local full_at = math.max(tonumber(redis.call('GET', KEYS[1]) or 0), now)
+if full_at > furthest then return 0 end
+full_at = full_at + cost
+redis.call('SET', KEYS[1], string.format('%d', full_at), 'EX', string.format('%d', full_at - now))
+return 1
+"""
 
-    Spending a token moves that time later. The bucket is empty when it is too far away.
-    """
+
+def spend_token() -> None:
     now = int(time.time())
     furthest = now + (BURST - 1) * SECONDS_PER_TOKEN
-    # both updates check and write in one step, so simultaneous requests cannot overspend
-    was_full = update(
-        "SET full_at = :new, delete_at = :new",
-        "attribute_not_exists(full_at) OR full_at <= :now",
-        {":new": now + SECONDS_PER_TOKEN, ":now": now},
-    )
-    if not was_full and not update(
-        "SET full_at = full_at + :cost, delete_at = full_at + :cost",
-        "full_at <= :furthest",
-        {":cost": SECONDS_PER_TOKEN, ":furthest": furthest},
-    ):
+    if not database().eval(SPEND, 1, f"visitor#{visitor.get()}", now, furthest, SECONDS_PER_TOKEN):
         raise TooManyRequests
-
-
-def update(expression: str, condition: str, values: dict[str, int]) -> bool:
-    return write_if(
-        table().update_item,
-        Key={"key": f"visitor#{visitor.get()}"},
-        UpdateExpression=expression,
-        ConditionExpression=condition,
-        ExpressionAttributeValues=values,
-    )

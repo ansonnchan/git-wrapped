@@ -6,8 +6,10 @@ from datetime import date, timedelta
 from typing import Any
 from uuid import uuid4
 
+from redis import RedisError
+
 from app import quota
-from app.db import DATABASE_ERRORS, carry_on, is_fresh, read, reason, table, write_if
+from app.db import carry_on, database, reason
 from app.github import GitHubError, GitHubPaused, UserNotFound
 from app.limits import TooManyRequests, spend_token
 from app.log import count
@@ -36,60 +38,45 @@ def lifetime(period: Period, today: date) -> int:
     return 30 * DAY if settled else HOUR
 
 
+def read(key: str) -> dict[str, Any] | None:
+    """The saved record, which may have expired."""
+    saved = database().get(key)
+    return json.loads(zlib.decompress(saved)) if saved else None
+
+
+def is_fresh(item: dict[str, Any] | None) -> bool:
+    return item is not None and item["expires_at"] > time.time()
+
+
 def value_of(item: dict[str, Any]) -> Any:
-    value = json.loads(zlib.decompress(item["value"].value))
-    if value is None:
+    if item["value"] is None:
         raise UserNotFound
-    return value
+    return item["value"]
 
 
 def save(key: str, value: Any, seconds: int) -> None:
-    expires_at = int(time.time()) + seconds
-    table().put_item(
-        Item={
-            "key": key,
-            # writes are charged by size, and this makes a recap several times smaller
-            "value": zlib.compress(json.dumps(value, separators=(",", ":")).encode()),
-            "expires_at": expires_at,
-            # keep it past expiry, in case github is down
-            "delete_at": expires_at + 7 * DAY,
-        }
-    )
+    item = {"value": value, "expires_at": int(time.time()) + seconds}
+    # compressed, so the free database fits several times more. kept past expiry, in case github is down
+    database().set(key, zlib.compress(json.dumps(item, separators=(",", ":")).encode()), ex=seconds + 7 * DAY)
 
 
 def take_lock(key: str) -> str | None:
     """A name for this holder, or None if someone else has the lock."""
-    now = int(time.time())
-    expires_at = now + LOCK_SECONDS
     holder = uuid4().hex
-    taken = write_if(
-        table().put_item,
-        Item={"key": f"lock#{key}", "expires_at": expires_at, "delete_at": expires_at, "holder": holder},
-        ConditionExpression="attribute_not_exists(expires_at) OR expires_at <= :now",
-        ExpressionAttributeValues={":now": now},
-    )
-    return holder if taken else None
+    # redis checks and writes in one step, so only one request can win
+    return holder if database().set(f"lock#{key}", holder, nx=True, ex=LOCK_SECONDS) else None
 
 
 # a slow request's lock can run out and go to someone else, so both of these check it is still ours
 def release_lock(key: str, holder: str) -> None:
-    write_if(
-        table().delete_item,
-        Key={"key": f"lock#{key}"},
-        ConditionExpression="holder = :holder",
-        ExpressionAttributeValues={":holder": holder},
-    )
+    script = "if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('DEL', KEYS[1]) end"
+    database().eval(script, 1, f"lock#{key}", holder)
 
 
 def pause(key: str, holder: str) -> None:
     """Hold the lock for a while after a failure, so nobody retries straight away."""
-    expires_at = int(time.time()) + PAUSE_SECONDS
-    write_if(
-        table().put_item,
-        Item={"key": f"lock#{key}", "expires_at": expires_at, "delete_at": expires_at, "failed": True},
-        ConditionExpression="holder = :holder",
-        ExpressionAttributeValues={":holder": holder},
-    )
+    script = "if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], 'failed', 'EX', ARGV[2]) end"
+    database().eval(script, 1, f"lock#{key}", holder, PAUSE_SECONDS)
 
 
 def get_or_fetch(key: str, seconds: int, fetch: Callable[[], Any]) -> Any:
@@ -105,19 +92,16 @@ def get_or_fetch(key: str, seconds: int, fetch: Callable[[], Any]) -> Any:
             count("cache_hit")
             return value_of(item)
         try:
-            # look first, since failing to take a lock costs as much as a write
-            lock = read(f"lock#{key}")
-            if not is_fresh(lock) and (holder := take_lock(key)):
+            if holder := take_lock(key):
                 break
-        except DATABASE_ERRORS as error:
+        except RedisError as error:
             if not item:
                 raise
             print(f"showing old data: {reason(error)}")
-            lock = None
         if item:
             count("cache_old")
             return value_of(item)
-        if is_fresh(lock) and "failed" in lock:
+        if database().get(f"lock#{key}") == b"failed":
             raise GitHubError("failed moments ago, not retrying yet")
         if time.monotonic() > deadline:
             raise StillFetching
@@ -125,7 +109,7 @@ def get_or_fetch(key: str, seconds: int, fetch: Callable[[], Any]) -> Any:
 
     # another request may have finished between our read and taking the lock
     with carry_on():
-        item = read(key, consistent=True)
+        item = read(key)
     if is_fresh(item):
         count("cache_hit")
         with carry_on():
@@ -149,7 +133,7 @@ def get_or_fetch(key: str, seconds: int, fetch: Callable[[], Any]) -> Any:
                 release_lock(key, holder)  # these already stop retries on their own
             else:
                 pause(key, holder)
-        if item and isinstance(error, (GitHubError, TooManyRequests, *DATABASE_ERRORS)):
+        if item and isinstance(error, (GitHubError, TooManyRequests, RedisError)):
             print(f"showing old data: {reason(error)}")
             count("cache_old")
             return value_of(item)

@@ -3,14 +3,16 @@ name = "git-wrapped-api"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
-    "boto3>=1.45.8",
     "fastapi>=0.168.5",
     "httpx>=0.29.0",
+    "redis>=8.2.1",
 ]
 
 [dependency-groups]
 dev = [
-    "moto[dynamodb,server]>=5.2.7",
+    "boto3>=1.45.8",
+    "fakeredis[lua]>=2.42.1",
+    "moto[s3]>=5.2.7",
     "pytest",
     "uvicorn>=0.58.0",
 ]

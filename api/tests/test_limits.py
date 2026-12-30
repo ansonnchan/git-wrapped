@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from app import db, limits
+from app import limits
 from app.limits import BURST, SECONDS_PER_TOKEN, TooManyRequests, spend_token, visitor_key
 
 
@@ -41,7 +41,6 @@ def test_visitors_have_their_own_tokens() -> None:
 def test_simultaneous_requests_cannot_overspend(monkeypatch: pytest.MonkeyPatch) -> None:
     now = time.time()
     monkeypatch.setattr(time, "time", lambda: now)
-    db.table()
 
     def spend(_: int) -> bool:
         try:

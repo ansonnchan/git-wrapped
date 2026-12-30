@@ -6,7 +6,7 @@ from threading import Barrier
 
 import pytest
 
-from app import cache, db
+from app import cache
 from app.cache import DAY, HOUR, LOCK_SECONDS, StillFetching, get_or_fetch, lifetime, take_lock
 from app.github import GitHubError, UserNotFound
 from app.recap import get_period
@@ -43,7 +43,6 @@ def test_expired_values_are_fetched_again(monkeypatch: pytest.MonkeyPatch) -> No
 
 
 def test_simultaneous_requests_fetch_once() -> None:
-    db.table()  # boto3 setup is not thread safe
     fetches = []
     start = Barrier(20)
 
@@ -70,7 +69,7 @@ def test_only_one_request_gets_the_lock(monkeypatch: pytest.MonkeyPatch) -> None
     assert take_lock("other key")
 
     # the request holding it crashed
-    monkeypatch.setattr(time, "time", lambda: now + LOCK_SECONDS)
+    monkeypatch.setattr(time, "time", lambda: now + LOCK_SECONDS + 1)
     assert take_lock("key")
 
 
@@ -81,7 +80,7 @@ def test_a_slow_request_leaves_the_next_ones_lock_alone(
     clock = Clock(monkeypatch)
 
     def slow() -> str:
-        clock.now += LOCK_SECONDS
+        clock.now += LOCK_SECONDS + 1
         assert take_lock(f"{cache.VERSION}#key")  # ours ran out
         if error:
             raise error
@@ -124,7 +123,7 @@ def test_failure_pauses_before_retrying(monkeypatch: pytest.MonkeyPatch) -> None
         get_or_fetch("key", HOUR, fail)
     with pytest.raises(GitHubError, match="not retrying"):
         get_or_fetch("key", HOUR, never)
-    clock.now += cache.PAUSE_SECONDS
+    clock.now += cache.PAUSE_SECONDS + 1
     assert get_or_fetch("key", HOUR, lambda: "worked") == "worked"
 
 
@@ -134,7 +133,7 @@ def test_failure_shows_the_old_value(monkeypatch: pytest.MonkeyPatch) -> None:
     clock.now += HOUR
     assert get_or_fetch("key", HOUR, fail) == "old"
     assert get_or_fetch("key", HOUR, never) == "old"
-    clock.now += cache.PAUSE_SECONDS
+    clock.now += cache.PAUSE_SECONDS + 1
     assert get_or_fetch("key", HOUR, lambda: "new") == "new"
 
 
