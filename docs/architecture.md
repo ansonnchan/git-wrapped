@@ -8,7 +8,7 @@ How Git Wrapped works. See [design](design.md) for the product rules and [deploy
 Browser
    |
    v
-Next.js on Vercel ---- demo mode ----> saved example recaps (JSON)
+Next.js on Vercel
    |
    v
 FastAPI on Vercel --------> Redis on Upstash (cache, limits)
