@@ -21,7 +21,7 @@ A recap includes:
 - **Loading:** on wide screens a tractor flattens the mascot's snowman. Every load is held for at least 2.4 seconds so it can be seen. Phones and visitors who prefer reduced motion never wait for it.
 - **Jokes:** show one only when the numbers make it true, with a neutral line otherwise. Joke about habits only, never identity, appearance or ability.
 - **Top bar:** music, Home, About and the GitHub repository, on every page. Home is left out where the page has its own: the home page, the story and the summary.
-- **Music:** one song on repeat, from a small player behind the record at the top left. It opens by itself on wide screens. Browsers may block the sound until the first click, so it tries again then. A click anywhere else closes the player, and the song goes on.
+- **Music:** one song on repeat, from a small player behind the record at the top left. It opens by itself on wide screens, but the song only starts when the visitor presses play, at 20% volume. A click anywhere else closes the player, and the song goes on.
 - **One look:** the scene is always at dusk, so there is no light or dark mode.
 - **Personality card:** the last card of the story. Its picture is inside the card, above the title, instead of the mascot beside it. The summary shows the name under the username.
 

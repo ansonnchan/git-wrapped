@@ -18,7 +18,7 @@ export function Music() {
   const [failed, setFailed] = useState(false);
   const [repeat, setRepeat] = useState(true);
   const [muted, setMuted] = useState(false);
-  const [volume, setVolume] = useState(0.25);
+  const [volume, setVolume] = useState(0.2);
   const [time, setTime] = useState(0);
   const [length, setLength] = useState(0);
 
@@ -33,23 +33,8 @@ export function Music() {
     if (error) setFailed(true);
   }, []);
 
-  // browsers often block sound until the first click or key, so try again then
   useEffect(() => {
     if (matchMedia(ROOMY).matches) setOpen(true);
-    const song = audio.current!;
-    const stop = () => {
-      removeEventListener('click', start);
-      removeEventListener('keydown', start);
-      song.removeEventListener('play', stop);
-    };
-    const start = (event: Event) => {
-      if (!box.current!.contains(event.target as Node)) song.play().catch(() => {});
-    };
-    addEventListener('click', start);
-    addEventListener('keydown', start);
-    song.addEventListener('play', stop);
-    song.play().catch(() => {});
-    return stop;
   }, []);
 
   // a press anywhere else closes the panel. a click would also fire after dragging a slider out of it
