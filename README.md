@@ -71,6 +71,7 @@ The language logos are from [Devicon](https://devicon.dev) (MIT licence).
 
 - [Design](docs/design.md): what it does and the product rules
 - [Architecture](docs/architecture.md): how it works, caching and privacy
+- [Benchmarking](docs/benchmarking.md): how 50,000 random developers were collected for the rankings
 - [Deploy](docs/deploy.md): putting it online
 
 ---
