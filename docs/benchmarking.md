@@ -104,4 +104,26 @@ Only account numbers and counts are kept, never usernames. The raw data stays ou
 
 ## Results
 
-Finding people is done. Collecting is still running, so its results will be added here: people collected and failed, time taken, AWS cost and how many count as active.
+Collected on December 30, 2026, for January 1 to December 30.
+
+| | |
+| --- | --- |
+| People collected | 49,996 of 50,001 |
+| Deleted since we found them | 5 |
+| Failed | 0 |
+| Daily counts | 18.2 million |
+| Batches | 2,501, none failed |
+| Time | 5 hours |
+| Lambda use | About 4,500 GB-seconds, 1% of the free allowance |
+| Count as active | 20,632 |
+
+What it took in 2026 to be in the top part of those active people:
+
+| | Top 50% | Top 20% | Top 10% | Top 1% |
+| --- | --- | --- | --- | --- |
+| Contributions | 48 | 226 | 686 | 6,480 |
+| Active days | 12 | 44 | 101 | 281 |
+| Longest streak | 4 | 7 | 13 | 74 |
+| Pull requests | 1 | 4 | 13 | 183 |
+
+With 20,632 people, the margin of error is about 0.7 points around the middle.

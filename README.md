@@ -31,7 +31,7 @@ I couldn't find an official one from GitHub, so I'm making my own.
 - **Fun comparisons:** "If every contribution were a page, you'd have read *The Great Gatsby* 11 times."
 - **Your coding personality:** one of twelve, such as Streak Goblin or Hibernator
 - **Private work, if you like:** sign in with GitHub to count it. It is never saved, and private repo names never show
-- **Coming later:** how you rank against other developers
+- **Your rank:** how your 2026 compares with a random sample of active developers
 
 ## Tech stack
 
