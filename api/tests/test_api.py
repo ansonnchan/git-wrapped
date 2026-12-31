@@ -128,6 +128,32 @@ def test_repeat_visits_use_the_cache(fake_github: FakeGitHub) -> None:
     assert len(fake_github.sent) == 2
 
 
+def test_counts_different_recaps_and_visitors(fake_github: FakeGitHub) -> None:
+    fake_github.reply = recap_reply
+    for year, ip in [(2026, "10.0.0.1"), (2026, "10.0.0.1"), (2026, "10.0.0.2"), (2025, "10.0.0.2")]:
+        client.get(f"/users/someone/recap?year={year}", headers={"X-Visitor-IP": ip})
+    assert (db.database().pfcount("all-recaps"), db.database().pfcount("all-visitors")) == (2, 2)
+
+
+def test_empty_years_and_failures_are_not_counted(fake_github: FakeGitHub) -> None:
+    empty = make_collection(make_days(date(2026, 12, 1), 0))
+    fake_github.reply = lambda sent: (
+        recap_reply(sent) if "contributionYears" in sent["query"] else user_reply({"current": empty, "previous": empty})
+    )
+    assert client.get("/users/someone/recap").status_code == 200
+    fake_github.reply = lambda sent: httpx.Response(502)
+    assert client.get("/users/other/recap").status_code == 502
+    assert db.database().pfcount("all-recaps", "all-visitors") == 0
+
+
+def test_a_visit_we_cannot_count_still_shows_the_recap(
+    fake_github: FakeGitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_github.reply = recap_reply
+    monkeypatch.setattr(db.database(), "pfadd", refuse)
+    assert client.get("/users/someone/recap").status_code == 200
+
+
 def test_january_and_the_whole_year_are_cached_separately(fake_github: FakeGitHub) -> None:
     fake_github.reply = recap_reply
     year = client.get("/users/someone/recap?year=2026").json()

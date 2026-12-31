@@ -14,6 +14,7 @@ from redis import RedisError
 
 from app import cache, db, github, limits, log
 from app.recap import Period, build_recap, get_period
+from app.visits import count_visit
 
 app = FastAPI(title="Git Wrapped")
 
@@ -137,7 +138,10 @@ def recap(
     key = f"recap#{user['id']}#{period.name}"
 
     def get_public() -> dict[str, Any]:
-        return cache.get_or_fetch(key, cache.lifetime(period, today), fetch)
+        public = cache.get_or_fetch(key, cache.lifetime(period, today), fetch)
+        if public["totals"]["contributions"]:  # an empty year has no recap to show
+            count_visit(key)
+        return public
 
     if not x_github_token:
         return {"user": user, "includes_private": False, "private_failed": False, **get_public()}
