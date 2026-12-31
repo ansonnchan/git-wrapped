@@ -31,3 +31,7 @@ If every recap fails, look at the API project's logs. `Redis failed` is followed
 If the whole site is down, check whether Vercel paused it for going over the free limits. It [may not come back on its own](https://vercel.com/docs/limits/fair-use-guidelines).
 
 To take it down, delete both Vercel projects, the Upstash database, the live OAuth app and the GitHub token.
+
+## Sign-in on your own computer
+
+[Register an OAuth app](https://github.com/settings/applications/new) with `http://localhost:3000/auth/callback` as its redirect URI, copy `web/.env.example` to `web/.env.local` and fill in the last three values.
