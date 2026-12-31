@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { clock } from '../lib/words';
 
 const COVER = '/music/cover.webp';
-const ROOMY = '(min-width: 1000px) and (min-height: 600px)'; // the panel fits next to the card
 
 // the arrow keys move the sliders here, not the story
 const keepKeys = (event: KeyboardEvent) => event.stopPropagation();
@@ -31,10 +30,6 @@ export function Music() {
     const { duration, error } = audio.current!;
     if (duration) setLength(duration);
     if (error) setFailed(true);
-  }, []);
-
-  useEffect(() => {
-    if (matchMedia(ROOMY).matches) setOpen(true);
   }, []);
 
   // a press anywhere else closes the panel. a click would also fire after dragging a slider out of it
