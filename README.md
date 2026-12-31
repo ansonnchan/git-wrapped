@@ -6,11 +6,15 @@
 
 spotify wrapped, but for github
 
-<a href="https://my-git-wrapped.vercel.app"><img src="docs/preview.gif" alt="A recording of Git Wrapped: typing a username, a snowplough flattening the snowman while it loads, then story cards with the year's contributions, top languages, ranking and coding personality" width="720" /></a>
+**[Try it live →](https://my-git-wrapped.vercel.app)**
 
 </div>
 
 > Not affiliated with GitHub or Microsoft. Please don't sue me 💔
+
+## Demo
+
+https://github.com/user-attachments/assets/d1605954-8881-476a-af51-adb40b69a453
 
 ## What is Git Wrapped?
 
@@ -41,12 +45,11 @@ Here's to everything you've built, broken and learnt, and everything still waiti
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     you([You]) --> web[Next.js] --> api[FastAPI]
+    find[50,001 developers] --> aws["AWS: SQS → Lambda → S3"] -- rankings --> api
     api <--> redis[(Redis)]
     api --> github[GitHub GraphQL API]
-    find[50,001 developers] --> sqs[SQS] --> lambda[Lambda] --> s3[(S3)]
-    s3 -- rankings --> api
 ```
 
 - **Rankings:** GitHub doesn't publish how developers compare, so I checked 485,650 random account numbers and collected a year of activity for 49,996 people. An AWS pipeline (SQS, Lambda and S3, set up with Terraform) did it in 5 hours with no failed batches, using about 1% of Lambda's free allowance. [How I did it](docs/benchmarking.md)
