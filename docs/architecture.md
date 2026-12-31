@@ -34,7 +34,7 @@ find people (own computer) --> SQS --> crawler Lambda --> GitHub GraphQL
 
 GitHub Actions runs the tests, and Vercel deploys.
 
-**Costs are capped by design**, so a forgotten site cannot run up a bill. Too much traffic gets errors: Vercel's free plan pauses, and Upstash refuses requests over [500,000 commands a month](https://upstash.com/docs/redis/overall/billing). In a local test, a saved recap took 2 commands and a new one 14.
+**Costs are capped by design**, so a forgotten site cannot run up a bill. Too much traffic gets errors: Vercel's free plan pauses, and Upstash refuses requests over [500,000 commands a month](https://upstash.com/docs/redis/overall/billing). In a local test, a saved recap took 4 commands and a new one 16.
 
 **Quiet months.** Upstash [deletes a free database](https://upstash.com/docs/redis/help/faq) after about 30 days without requests, so a weekly Vercel cron job calls `/keep-alive`. Losing the database would only lose the cache, but the site needs a new one to work again.
 
@@ -68,7 +68,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 | Fetch lock | Same key as the record being fetched | Short expiry |
 | Quota pause | One global key | Expiry |
 | Visitor limits | Hashed IP address | When their allowance is full again |
-| Visitor | Random anonymous ID | First seen date, used to count people |
+| Visit counts | `all-recaps` and `all-visitors` | Estimates of how many different recaps and visitors there have been |
 
 - **Expiry:** 1 hour for the current month or year and 30 days for finished ones, since old data can still change slightly. A period keeps the 1 hour expiry until 2 days after it ends, so late contributions are not missed for a month. An expired recap is fetched from GitHub again. Username lookups last 1 day, so a renamed account or a new year shows up quickly.
 - **Personality and rankings:** worked out when a recap is fetched and saved with it. After changing a cutoff or `rankings.json`, raise `VERSION` in `api/app/cache.py`, or saved recaps keep the old result.
@@ -78,6 +78,7 @@ Use GraphQL `contributionsCollection` for the daily calendar, totals, commits by
 - **Database down:** return an error instead of calling GitHub directly, since the cache and lock are what protect GitHub's limits. If it only refuses writes, still show saved recaps, old ones and any that GitHub just sent.
 - **Quota pause:** stop new fetches for everyone when GitHub refuses a request or fewer than 100 points are left. Wait as long as GitHub says, or at least a minute. Cached recaps keep working.
 - **Visitor limits:** each visitor gets 30 new fetches, refilled at one a minute. A first look at someone takes up to 3. Cached recaps are free. Visitors are told apart by IP address, so people on one shared network share an allowance.
+- **Visit counts:** not shown on the site. To see them, run `PFCOUNT all-recaps` or `PFCOUNT all-visitors` in Upstash's console. They are HyperLogLogs, which cannot list who visited and are usually within 1%. A recap is one person and one year, and empty years are left out. Visitors are IP addresses, so they are only roughly people. Changing `API_SECRET` makes everyone count as new.
 - **Logs:** one line per request with the route, status, time, cache result and GitHub calls, but no usernames or addresses.
 
 ## Benchmark
